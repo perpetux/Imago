@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Imago — mockup</title>
+<script src="qr.js"></script>
+<style>
+/* Famiglia Memento/Sintonia: carta, inchiostro, un accento. L'accento cambia con ?v=a|b|c */
+:root {
+  --carta:#f4efe6; --carta2:#ebe3d4; --tile:#e9e0cf; --bianco:#fffaf2;
+  --ink:#1f1c18; --ink2:#6f675c; --ink3:#a39a8c; --linea:#ddd3c2; --rosso:#b3261e;
+  --acc:#2f4fd8; --acc2:#dfe4fb;
+}
+body.b { --acc:#d99100; --acc2:#f8e7c2; }
+body.c { --acc:#8a2d6e; --acc2:#f0dbe8; }
+body.d { --acc:#b8203a; --acc2:#f5d6da; }
+body.d .btn.pericolo { color:var(--ink); background:none; box-shadow:inset 0 0 0 2px var(--ink); }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#d9d2c6; font:15px/1.35 Inter, Roboto, "Helvetica Neue", Arial, sans-serif; color:var(--ink);
+  display:flex; flex-direction:column; align-items:center; padding:28px 20px; gap:18px; }
+.titolo { font-weight:800; font-size:20px; letter-spacing:-.02em; }
+.titolo small { font-weight:600; color:var(--ink2); font-size:14px; margin-left:8px; }
+.fila { display:flex; gap:22px; }
+.tel { width:340px; height:720px; background:var(--carta); border-radius:34px; overflow:hidden; position:relative;
+  box-shadow:0 1px 0 #fff8 inset, 0 18px 40px #0003; display:flex; flex-direction:column; }
+.stato { height:30px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 22px; font-size:12px; font-weight:700; }
+.corpo { flex:1; overflow:hidden; padding:0 16px; display:flex; flex-direction:column; }
+.testa { display:flex; align-items:center; gap:6px; min-height:58px; }
+.testa h1 { font-size:28px; font-weight:800; letter-spacing:-.03em; flex:1; }
+.testa h2 { font-size:21px; font-weight:800; letter-spacing:-.02em; flex:1; }
+.tb { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; }
+.ic { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.nav { flex:none; height:70px; display:flex; border-top:1px solid var(--linea); background:var(--carta); }
+.nav div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:11.5px; font-weight:700; color:var(--ink2); }
+.nav div.on { color:var(--ink); }
+.nav div.on .pill { background:var(--acc); color:#fff; }
+.pill { width:54px; height:30px; border-radius:15px; display:grid; place-items:center; }
+.etichetta { font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink2); margin:16px 0 8px; }
+.btn { height:44px; border-radius:22px; padding:0 16px; white-space:nowrap; display:inline-flex; align-items:center; gap:8px; font-weight:700; background:var(--carta2); }
+.btn.pri { background:var(--ink); color:var(--carta); }
+.btn.acc { background:var(--acc); color:#fff; }
+.mono { font-family:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-size:12.5px; }
+
+/* 1 scanner */
+.mirino { position:absolute; inset:0; background:radial-gradient(circle at 50% 40%, #4a443b, #1f1c18 70%); }
+.mirino .scaffale { position:absolute; left:40px; right:40px; top:170px; height:230px; border-radius:18px;
+  background:repeating-linear-gradient(90deg,#d8cfbf 0 3px,#d8cfbf00 3px 7px,#d8cfbf 7px 8px,#0000 8px 13px) 30px 60px/200px 90px no-repeat, #8c8070; opacity:.55; }
+.cornice { position:absolute; left:60px; right:60px; top:200px; height:170px; }
+.cornice i { position:absolute; width:34px; height:34px; border:4px solid var(--acc); }
+.cornice i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+.cornice i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+.cornice i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+.cornice i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.su { position:absolute; top:40px; left:16px; right:16px; display:flex; gap:10px; justify-content:space-between; color:var(--carta); }
+.su .tb { background:#f4efe61f; }
+.su .tb.on { background:var(--carta); color:var(--ink); }
+.zoom { position:absolute; top:400px; left:0; right:0; display:flex; justify-content:center; gap:8px; color:var(--carta); font-weight:800; font-size:13px; }
+.zoom span { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:#f4efe61f; }
+.zoom span.on { background:var(--carta); color:var(--ink); }
+.foglio { position:absolute; left:10px; right:10px; bottom:80px; background:var(--carta); border-radius:22px; padding:14px; display:flex; gap:12px; align-items:center; }
+.foglio .q { width:46px; height:46px; border-radius:14px; background:var(--acc); color:#fff; display:grid; place-items:center; flex:none; }
+.foglio b { display:block; font-size:16px; }
+.foglio small { color:var(--ink2); font-weight:600; }
+.tel.scuro .stato { color:var(--carta); position:relative; z-index:2; }
+.tel.scuro .nav { position:absolute; left:0; right:0; bottom:0; }
+
+/* 2 risultato */
+.tipo { display:flex; align-items:center; gap:12px; margin:4px 0 6px; }
+.tipo .q { width:54px; height:54px; border-radius:16px; background:var(--acc2); color:var(--acc); display:grid; place-items:center; }
+.tipo b { font-size:19px; letter-spacing:-.01em; display:block; }
+.tipo small { color:var(--ink2); font-weight:600; }
+.campi { background:var(--bianco); border-radius:18px; padding:4px 14px; }
+.campo { display:flex; justify-content:space-between; align-items:baseline; padding:11px 0; border-bottom:1px solid var(--linea); gap:12px; }
+.campo:last-child { border:0; }
+.campo span { color:var(--ink2); font-weight:600; font-size:13.5px; }
+.campo span em { font-style:normal; font-size:11px; color:var(--ink3); margin-left:4px; }
+.campo b { font-size:15.5px; text-align:right; }
+.campo b.scad { color:var(--acc); }
+.gs { font-size:9.5px; font-weight:800; background:var(--linea); border-radius:4px; padding:1px 3px; margin:0 3px; }
+.grezzo { background:var(--carta2); border-radius:14px; padding:10px 12px; color:var(--ink2); word-break:break-all; }
+.azioni { display:flex; gap:8px; margin-top:14px; }
+
+/* 3 crea */
+.chips { display:flex; gap:7px; flex-wrap:wrap; }
+.chip { height:34px; padding:0 13px; border-radius:17px; background:var(--carta2); font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; }
+.chip.on { background:var(--ink); color:var(--carta); }
+.anteprima { background:var(--bianco); border-radius:22px; padding:18px; display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:12px; }
+.anteprima svg.qr { width:170px; height:170px; }
+.ok { display:inline-flex; gap:6px; align-items:center; font-size:12.5px; font-weight:800; color:var(--acc); background:var(--acc2); padding:5px 10px; border-radius:12px; }
+.ok .ic { width:16px; height:16px; stroke-width:2.6; }
+.input { margin-top:12px; height:48px; border-radius:14px; background:var(--bianco); border:1.5px solid var(--linea); display:flex; align-items:center; padding:0 14px; font-weight:600; }
+.stili { display:flex; gap:8px; margin-top:12px; }
+.stili div { flex:1; height:58px; border-radius:14px; background:var(--carta2); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11.5px; font-weight:700; color:var(--ink2); }
+.stili .pal { display:flex; gap:3px; }
+.stili .pal i { width:12px; height:12px; border-radius:50%; }
+
+/* 4 nfc */
+.tag { background:var(--ink); color:var(--carta); border-radius:22px; padding:16px; position:relative; overflow:hidden; }
+.tag .onde { position:absolute; right:-30px; top:-30px; width:150px; height:150px; border-radius:50%; border:18px solid var(--acc); opacity:.9; }
+.tag .onde::after { content:""; position:absolute; inset:16px; border-radius:50%; border:14px solid var(--acc); opacity:.5; }
+.tag b { font-size:24px; letter-spacing:-.02em; display:block; }
+.tag small { opacity:.7; font-weight:600; }
+.tag .uid { margin-top:12px; opacity:.85; }
+.mem { margin-top:12px; height:8px; border-radius:4px; background:#f4efe633; overflow:hidden; }
+.mem i { display:block; height:100%; width:12%; background:var(--acc); }
+.memt { display:flex; justify-content:space-between; font-size:12px; font-weight:700; opacity:.75; margin-top:6px; }
+.rec { display:flex; align-items:center; gap:12px; background:var(--bianco); border-radius:16px; padding:11px 12px; margin-bottom:8px; }
+.rec .q { width:38px; height:38px; border-radius:12px; background:var(--carta2); display:grid; place-items:center; flex:none; }
+.rec b { display:block; font-size:14.5px; }
+.rec small { color:var(--ink2); font-weight:600; font-size:12.5px; }
+.griglia { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.griglia .btn { justify-content:center; padding:0 10px; font-size:14px; gap:7px; }
+.btn.pericolo { color:var(--rosso); }
+</style>
+</head>
+<body>
+<div class="titolo">Imago <small id="nomev"></small></div>
+<div class="fila">
+
+  <!-- 1. Scansiona -->
+  <div class="tel scuro">
+    <div class="mirino"><div class="scaffale"></div></div>
+    <div class="stato"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="su">
+      <div class="tb on"><svg class="ic"><use href="#i-torcia"/></svg></div>
+      <div style="display:flex;gap:10px">
+        <div class="tb"><svg class="ic"><use href="#i-serie"/></svg></div>
+        <div class="tb"><svg class="ic"><use href="#i-foto"/></svg></div>
+      </div>
+    </div>
+    <div class="cornice"><i></i><i></i><i></i><i></i></div>
+    <div class="zoom"><span class="on">1×</span><span>2×</span><span>4×</span></div>
+    <div class="foglio">
+      <div class="q"><svg class="ic"><use href="#i-barre"/></svg></div>
+      <div style="flex:1"><b class="mono" style="font-size:15px">8001234567895</b><small>EAN-13 · Prodotto A</small></div>
+      <svg class="ic" style="color:var(--ink2)"><use href="#i-avanti"/></svg>
+    </div>
+    <div class="nav">
+      <div class="on"><span class="pill"><svg class="ic"><use href="#i-scan"/></svg></span>Scansiona</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-crea"/></svg></span>Crea</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-nfc"/></svg></span>NFC</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-storia"/></svg></span>Cronologia</div>
+    </div>
+  </div>
+
+  <!-- 2. Risultato GS1 -->
+  <div class="tel">
+    <div class="stato"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="corpo">
+      <div class="testa"><div class="tb" style="margin-left:-10px"><svg class="ic"><use href="#i-indietro"/></svg></div><h2></h2><div class="tb"><svg class="ic"><use href="#i-stella"/></svg></div><div class="tb"><svg class="ic"><use href="#i-altro"/></svg></div></div>
+      <div class="tipo">
+        <div class="q"><svg class="ic" style="width:28px;height:28px"><use href="#i-dm"/></svg></div>
+        <div><b>GS1 DataMatrix</b><small>Prodotto A · oggi 9:41</small></div>
+      </div>
+      <div class="etichetta">Contenuto</div>
+      <div class="campi">
+        <div class="campo"><span>GTIN<em>(01)</em></span><b class="mono">08001234567895</b></div>
+        <div class="campo"><span>Lotto<em>(10)</em></span><b>L2412A</b></div>
+        <div class="campo"><span>Scadenza<em>(17)</em></span><b class="scad">31 mar 2027</b></div>
+        <div class="campo"><span>Seriale<em>(21)</em></span><b>1000245</b></div>
+        <div class="campo"><span>Quantità<em>(30)</em></span><b>12</b></div>
+      </div>
+      <div class="etichetta">Testo letto</div>
+      <div class="grezzo mono">0108001234567895 10L2412A<span class="gs">GS</span>17270331 211000245<span class="gs">GS</span>3012</div>
+      <div class="azioni">
+        <span class="btn pri"><svg class="ic"><use href="#i-copia"/></svg>Copia</span>
+        <span class="btn"><svg class="ic"><use href="#i-cerca"/></svg>Prodotto</span>
+        <span class="btn" style="width:44px;padding:0;justify-content:center"><svg class="ic"><use href="#i-condividi"/></svg></span>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="on"><span class="pill"><svg class="ic"><use href="#i-scan"/></svg></span>Scansiona</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-crea"/></svg></span>Crea</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-nfc"/></svg></span>NFC</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-storia"/></svg></span>Cronologia</div>
+    </div>
+  </div>
+
+  <!-- 3. Crea -->
+  <div class="tel">
+    <div class="stato"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="corpo">
+      <div class="testa"><h1>Crea</h1><div class="tb"><svg class="ic"><use href="#i-tabella"/></svg></div></div>
+      <div class="chips">
+        <span class="chip on">Link</span><span class="chip">Testo</span><span class="chip">Wi-Fi</span><span class="chip">Contatto</span>
+        <span class="chip">Evento</span><span class="chip">Bonifico</span><span class="chip">GS1</span><span class="chip">Barcode</span>
+      </div>
+      <div class="input">https://example.org/menu</div>
+      <div class="anteprima">
+        <svg class="qr" id="qr"></svg>
+        <span class="ok"><svg class="ic"><use href="#i-spunta"/></svg>Leggibile · QR 25×25 · M</span>
+      </div>
+      <div class="stili">
+        <div><span class="pal"><i style="background:var(--ink)"></i><i style="background:var(--acc)"></i></span>Colori</div>
+        <div><svg class="ic"><use href="#i-logo"/></svg>Logo</div>
+        <div><svg class="ic"><use href="#i-moduli"/></svg>Forma</div>
+        <div><svg class="ic"><use href="#i-cornice"/></svg>Cornice</div>
+      </div>
+      <div class="azioni">
+        <span class="btn acc" style="flex:1;justify-content:center"><svg class="ic"><use href="#i-salva"/></svg>Salva</span>
+        <span class="btn">PNG <svg class="ic" style="width:16px;height:16px;transform:rotate(90deg)"><use href="#i-avanti"/></svg></span>
+        <span class="btn" style="width:44px;padding:0;justify-content:center"><svg class="ic"><use href="#i-condividi"/></svg></span>
+      </div>
+    </div>
+    <div class="nav">
+      <div><span class="pill"><svg class="ic"><use href="#i-scan"/></svg></span>Scansiona</div>
+      <div class="on"><span class="pill"><svg class="ic"><use href="#i-crea"/></svg></span>Crea</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-nfc"/></svg></span>NFC</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-storia"/></svg></span>Cronologia</div>
+    </div>
+  </div>
+
+  <!-- 4. NFC -->
+  <div class="tel">
+    <div class="stato"><span>9:41</span><span>●●● 5G</span></div>
+    <div class="corpo">
+      <div class="testa"><h1>NFC</h1><div class="tb"><svg class="ic"><use href="#i-altro"/></svg></div></div>
+      <div class="tag">
+        <div class="onde"></div>
+        <small>NFC Forum tipo 2 · NXP</small>
+        <b>NTAG215</b>
+        <div class="uid mono">UID 04:A2:3B:7C:91:5E:80</div>
+        <div class="mem"><i></i></div>
+        <div class="memt"><span>61 / 504 byte</span><span>Scrivibile</span></div>
+      </div>
+      <div class="etichetta">Record · 2</div>
+      <div class="rec"><div class="q"><svg class="ic"><use href="#i-link"/></svg></div><div style="min-width:0"><b>example.org/casa</b><small>URI</small></div></div>
+      <div class="rec"><div class="q"><svg class="ic"><use href="#i-testo"/></svg></div><div><b>Ingresso</b><small>Testo · it</small></div></div>
+      <div class="griglia" style="margin-top:6px">
+        <span class="btn acc"><svg class="ic"><use href="#i-crea"/></svg>Scrivi</span>
+        <span class="btn"><svg class="ic"><use href="#i-copia"/></svg>Copia tag</span>
+        <span class="btn"><svg class="ic"><use href="#i-casa"/></svg>Home Assistant</span>
+        <span class="btn"><svg class="ic"><use href="#i-hex"/></svg>Memoria</span>
+        <span class="btn"><svg class="ic"><use href="#i-gomma"/></svg>Cancella</span>
+        <span class="btn pericolo"><svg class="ic"><use href="#i-lucchetto"/></svg>Blocca</span>
+      </div>
+    </div>
+    <div class="nav">
+      <div><span class="pill"><svg class="ic"><use href="#i-scan"/></svg></span>Scansiona</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-crea"/></svg></span>Crea</div>
+      <div class="on"><span class="pill"><svg class="ic"><use href="#i-nfc"/></svg></span>NFC</div>
+      <div><span class="pill"><svg class="ic"><use href="#i-storia"/></svg></span>Cronologia</div>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></symbol>
+  <symbol id="i-crea" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-6v-2"/></symbol>
+  <symbol id="i-nfc" viewBox="0 0 24 24"><path d="M7 7.5a6.5 6.5 0 0 0 0 9M10.5 9.5a3.5 3.5 0 0 0 0 5M14 4a11 11 0 0 1 0 16M17.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-storia" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-torcia" viewBox="0 0 24 24"><path d="M8 2h8v5l-2 3v12h-4V10L8 7z"/><path d="M12 13v2"/></symbol>
+  <symbol id="i-serie" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="12" rx="2"/><path d="M7 4h11a3 3 0 0 1 3 3v11"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-barre" viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M17 5v14M20 5v14" /></symbol>
+  <symbol id="i-avanti" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-indietro" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-stella" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-altro" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-dm" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 4h2M12 4h2M16 4h2M20 6v2M20 10v2M20 14v2M8 8h3v3H8zM13 11h3v3h-3zM9 14h2v2H9z"/></symbol>
+  <symbol id="i-copia" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-cerca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-condividi" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-tabella" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+  <symbol id="i-spunta" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></symbol>
+  <symbol id="i-moduli" viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="7" r="2.5"/><circle cx="7" cy="17" r="2.5"/><rect x="14.5" y="14.5" width="5" height="5" rx="1.5"/></symbol>
+  <symbol id="i-cornice" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><rect x="7" y="6" width="10" height="10" rx="1"/><path d="M9 19h6"/></symbol>
+  <symbol id="i-salva" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-testo" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-hex" viewBox="0 0 24 24"><path d="M8 5 3 12l5 7M16 5l5 7-5 7M14 4l-4 16"/></symbol>
+  <symbol id="i-gomma" viewBox="0 0 24 24"><path d="m15 4 5 5-9 9H6l-3-3z"/><path d="M9 10l5 5M13 20h8"/></symbol>
+  <symbol id="i-lucchetto" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+<script>
+const v = (new URLSearchParams(location.search).get('v') || 'a');
+document.body.className = v;
+document.getElementById('nomev').textContent = {a:'· A Cobalto', b:'· B Ocra', c:'· C Prugna', d:'· D Carminio'}[v];
+const q = document.getElementById('qr');
+q.setAttribute('viewBox', `-1 -1 ${QR.n+2} ${QR.n+2}`);
+q.setAttribute('shape-rendering', 'crispEdges');
+q.innerHTML = `<path d="${QR.d}" fill="#1f1c18"/>`;
+</script>
+</body>
+</html>

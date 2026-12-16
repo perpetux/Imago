@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Imago — accenti</title>
+<style>
+:root { --carta:#f4efe6; --carta2:#ebe3d4; --bianco:#fffaf2; --ink:#1f1c18; --ink2:#6f675c; --linea:#ddd3c2; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#d9d2c6; font:15px/1.35 Inter, Roboto, Arial, sans-serif; color:var(--ink); padding:26px; }
+h1 { font-size:20px; font-weight:800; letter-spacing:-.02em; text-align:center; margin-bottom:18px; }
+.g { display:grid; grid-template-columns:repeat(5, 270px); gap:16px; justify-content:center; }
+.c { background:var(--carta); border-radius:24px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+.nome { display:flex; justify-content:space-between; align-items:baseline; }
+.nome b { font-size:17px; }
+.nome span { font:600 12px ui-monospace, Menlo, monospace; color:var(--ink2); }
+.nota { font-size:12px; font-weight:700; color:var(--ink2); min-height:16px; }
+.riga { display:flex; gap:10px; align-items:center; }
+.icona { width:58px; height:58px; border-radius:18px; background:var(--a); display:grid; place-items:center; flex:none; }
+.icona svg { width:34px; height:34px; }
+.mir { flex:1; height:58px; border-radius:14px; background:radial-gradient(circle,#4a443b,#1f1c18 75%); position:relative; }
+.mir i { position:absolute; width:14px; height:14px; border:3px solid var(--a); }
+.mir i:nth-child(1){left:22px;top:10px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.mir i:nth-child(2){right:22px;top:10px;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.mir i:nth-child(3){left:22px;bottom:10px;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.mir i:nth-child(4){right:22px;bottom:10px;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.btn { height:40px; border-radius:20px; padding:0 16px; display:inline-flex; align-items:center; font-weight:700; background:var(--a); color:var(--t); }
+.pill { width:54px; height:30px; border-radius:15px; background:var(--a); display:grid; place-items:center; color:var(--t); }
+.pill svg, .btn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.btn svg { margin-right:7px; }
+.tag { background:var(--ink); color:var(--carta); border-radius:16px; padding:10px 12px; position:relative; overflow:hidden; height:62px; }
+.tag b { font-size:16px; display:block; }
+.tag small { opacity:.7; font-size:11.5px; font-weight:600; }
+.tag::after { content:""; position:absolute; right:-24px; top:-24px; width:80px; height:80px; border-radius:50%; border:12px solid var(--a); }
+.mem { height:6px; border-radius:3px; background:#f4efe633; margin-top:6px; width:60%; overflow:hidden; }
+.mem i { display:block; height:100%; width:35%; background:var(--a); }
+.testo { font-size:13.5px; font-weight:600; color:var(--ink2); }
+.testo em { font-style:normal; font-weight:800; color:var(--a); }
+.chip { font-size:12.5px; font-weight:800; padding:4px 9px; border-radius:10px; background:var(--a2); color:var(--ink); }
+</style>
+</head>
+<body>
+<h1>Imago · accenti possibili</h1>
+<div class="g" id="g"></div>
+<script>
+const C = [
+  ['Cobalto','#2f4fd8','#fff','già proposto'],
+  ['Prugna','#8a2d6e','#fff','già proposto'],
+  ['Indaco','#4338a8','#fff',''],
+  ['Blu notte','#22337a','#fff','scuro, quasi inchiostro'],
+  ['Viola','#6b46c1','#fff',''],
+  ['Magenta','#b0186a','#fff',''],
+  ['Carminio','#b8203a','#fff','vicino al rosso di "Blocca"'],
+  ['Bosco','#3d6b35','#fff','verde caldo, non petrolio'],
+  ['Oliva','#5f6b12','#fff',''],
+  ['Evidenziatore','#f2d417','#1f1c18','testo scuro sopra'],
+];
+const qr = '<svg viewBox="0 0 24 24" fill="none" stroke="TT" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v7h-7v-3"/></svg>';
+const nfc = '<svg viewBox="0 0 24 24"><path d="M7 7.5a6.5 6.5 0 0 0 0 9M10.5 9.5a3.5 3.5 0 0 0 0 5M14 4a11 11 0 0 1 0 16M17.5 6.5a8 8 0 0 1 0 11"/></svg>';
+const pen = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-6v-2"/></svg>';
+document.getElementById('g').innerHTML = C.map(([n,a,t,nota]) => `
+  <div class="c" style="--a:${a};--t:${t};--a2:${a}33">
+    <div class="nome"><b>${n}</b><span>${a}</span></div>
+    <div class="riga"><div class="icona">${qr.replace('TT',t)}</div><div class="mir"><i></i><i></i><i></i><i></i></div></div>
+    <div class="riga"><span class="btn">${pen}Scrivi</span><span class="pill">${nfc}</span></div>
+    <div class="tag"><small>NTAG215</small><b>04:A2:3B:7C</b><div class="mem"><i></i></div></div>
+    <div class="testo">Scadenza <em>31 mar 2027</em> <span class="chip">Leggibile</span></div>
+    <div class="nota">${nota}</div>
+  </div>`).join('');
+</script>
+</body>
+</html>
