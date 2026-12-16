@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Schermate</title>
+<style>body{margin:0;background:#d9d2c6;display:flex;gap:20px;padding:20px}iframe{width:390px;height:820px;border:0;border-radius:30px;background:#f4efe6;box-shadow:0 14px 34px #0003}</style>
+<body>
+<script>
+// ?s=scan,dettaglio,crea,nfc  — ogni schermata in un iframe, poi i passi dentro
+var passi = {
+  scan: function (w) { localStorage.clear(); },
+  dettaglio: function (w) { w.scansiona(false); },
+  serie: function (w) { w.scansiona(true); },
+  crea: function (w) { w.S.crea.modello = 'gs1'; w.S.crea.dati.gs1 = { gtin: '800123456789', lotto: 'L2412A', scadenza: '2027-03-31' }; w.cambiaScheda('crea'); },
+  crealink: function (w) { w.S.crea.modello = 'link'; w.S.crea.dati.link = { url: 'https://example.org/menu' }; w.cambiaScheda('crea'); },
+  wifi: function (w) { w.S.crea.modello = 'wifi'; w.S.crea.dati.wifi = { ssid: 'Rete A', password: 'password' }; w.cambiaScheda('crea'); },
+  nfc: function (w) { w.cambiaScheda('nfc'); setTimeout(function () { w.Nativo.simulaTag(); }, 300); },
+  nfcvuoto: function (w) { w.cambiaScheda('nfc'); },
+  scrivi: function (w) { w.cambiaScheda('nfc'); setTimeout(function () { w.Nativo.simulaTag(); w.editorNfc([{ tipo: 'uri', valore: 'https://example.org/casa' }, { tipo: 'wifi', ssid: 'Rete A', password: 'password' }]); }, 300); },
+  storia: function (w) { w.scansiona(false); setTimeout(function () { w.scansiona(false); w.scansiona(false); w.scansiona(false); w.history.go(-10); setTimeout(function () { w.document.getElementById('pagina').classList.remove('on'); w.cambiaScheda('storia'); }, 200); }, 200); }
+};
+var lista = (new URLSearchParams(location.search).get('s') || 'scan').split(',');
+lista.forEach(function (n, i) {
+  var f = document.createElement('iframe');
+  f.src = '../www/index.html?k=' + i;
+  f.onload = function () { setTimeout(function () { passi[n](f.contentWindow); }, 100); };
+  document.body.appendChild(f);
+});
+</script>

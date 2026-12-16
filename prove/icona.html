@@ -1,0 +1,16 @@
+<!doctype html><style>html,body{margin:0;background:transparent}</style>
+<body><svg id="s" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"></svg>
+<script>
+var q = new URLSearchParams(location.search), bg = q.get('bg'), fg = q.get('fg') || '#fff', k = +(q.get('k') || 1);
+var g = '<g transform="translate(512 512) scale(' + k + ') translate(-512 -512)" fill="none" stroke="' + fg + '" stroke-linecap="round" stroke-linejoin="round">' +
+  // tre angoli del QR
+  '<rect x="292" y="292" width="170" height="170" rx="40" stroke-width="44"/><rect x="351" y="351" width="52" height="52" rx="10" fill="' + fg + '" stroke="none"/>' +
+  '<rect x="562" y="292" width="170" height="170" rx="40" stroke-width="44"/><rect x="621" y="351" width="52" height="52" rx="10" fill="' + fg + '" stroke="none"/>' +
+  '<rect x="292" y="562" width="170" height="170" rx="40" stroke-width="44"/><rect x="351" y="621" width="52" height="52" rx="10" fill="' + fg + '" stroke="none"/>' +
+  // onde NFC (simbolo contactless) nell'ultimo angolo
+  '<circle cx="584" cy="647" r="24" fill="' + fg + '" stroke="none"/>' +
+  '<path d="M634 597 a70 70 0 0 1 0 100" stroke-width="38"/>' +
+  '<path d="M690 557 a128 128 0 0 1 0 180" stroke-width="38"/>' +
+  '</g>';
+document.getElementById('s').innerHTML = (bg ? '<rect width="1024" height="1024" fill="' + bg + '"/>' : '') + g;
+</script>

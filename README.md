@@ -2,12 +2,30 @@
 
 QR code, barcode and NFC for Android: read, create, write. Free, no ads, works offline, collects no data.
 
-Status: design. Requirements in [`docs/URS.md`](docs/URS.md) (Italian), mockups in [`design/mockup/`](design/mockup/).
-
 ![Mockup](design/mockup/d-carminio.png)
+
+## What it does (0.1)
+
+- **Scan**: QR, DataMatrix, Aztec, PDF417, EAN/UPC, Code 128/39/93, ITF, Codabar. Batch mode, several codes in one
+  frame, torch, zoom, scan from an image.
+- **Understands the content**: links (real domain, warnings for look-alike domains and shorteners), Wi-Fi (connect),
+  contacts, events, SEPA transfers, pagoPA notices, location, phone, SMS, email, **GS1** (GTIN, batch, expiry, serial,
+  quantity, weights; GS1 Digital Link), products and books on request (Open Food Facts, Open Library).
+- **Create**: link, text, Wi-Fi, contact, event, SEPA transfer, GS1, any barcode. Every code is read back to check it
+  scans. Colours, background, error correction; PNG or SVG.
+- **NFC**: chip type (NTAG213/215/216, Ultralight, MIFARE Classic, ISO 15693…), UID, memory, records. Write links,
+  text, Wi-Fi, contacts, app launch, Home Assistant tags; copy, erase, lock.
+- **History** on the phone only: search, favourites, CSV export.
+
+Download: [latest build](https://github.com/perpetux/Imago/releases/tag/ultima).
+
+## Build
+
+Capacitor app (`www/`, plain JavaScript) with a native plugin (`plugins/nativo`: CameraX, ML Kit, NFC). The APK is
+built by GitHub Actions (`.github/workflows/android.yml`). Logic tests: open `prove/prove.html` in Chrome.
 
 ## License
 
-All rights reserved, see [LICENSE](LICENSE).
+All rights reserved, see [LICENSE](LICENSE). bwip-js (`www/vendor/`) is MIT, see its license file.
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.

@@ -1,0 +1,9 @@
+{
+  "appId": "com.perpetux.imago",
+  "appName": "Imago",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}

@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><title>Prove Imago</title>
+<script src="../www/vendor/bwip-js-min.js"></script>
+<script src="../www/js/interpreta.js"></script>
+<script src="../www/js/crea.js"></script>
+<pre id="esito"></pre>
+<script>
+var ok = 0, ko = [];
+function prova(nome, f) { try { var r = f(); if (r === true) ok++; else ko.push(nome + ': ' + JSON.stringify(r)); } catch (e) { ko.push(nome + ': ' + e.message); } }
+var GSc = '\u001d';
+prova('gs1 grezzo', function () {
+  var r = interpreta({ formato: 'DataMatrix', testo: '0108001234567897' + '10L2412A' + GSc + '17270331' + '211000245' + GSc + '3012' });
+  var v = r.campi.map(function (c) { return c.ai + '=' + c.valore; }).join('|');
+  return r.tipo === 'gs1' && v === '01=08001234567897|10=L2412A|17=31 mar 2027|21=1000245|30=12' || v;
+});
+prova('gs1 parentesi', function () {
+  var r = interpreta({ formato: 'Code 128', testo: '(01)08001234567897(17)270300(10)ABC' });
+  return r.tipo === 'gs1' && r.campi[1].valore === '31 mar 2027' || r.campi;
+});
+prova('gs1 peso', function () {
+  var r = interpreta({ formato: 'Code 128', testo: '0108001234567897' + '3103001250' });
+  return r.campi[1].nome === 'Peso netto (kg)' && r.campi[1].valore === '1,25' || r.campi;
+});
+prova('gs1 scaduto', function () {
+  var r = interpreta({ formato: 'DataMatrix', testo: '0108001234567897' + '17200101' + '10X' });
+  return r.avvisi.indexOf('Prodotto scaduto') >= 0 || r.avvisi;
+});
+prova('gs1 gtin errato', function () {
+  var r = interpreta({ formato: 'DataMatrix', testo: '0108001234567890' + '10X' });
+  return r.avvisi.length === 1 || r.avvisi;
+});
+prova('digital link', function () {
+  var r = interpreta({ formato: 'QR', testo: 'https://id.example.org/01/08001234567897/10/L1?17=271231' });
+  return r.tipo === 'gs1' && r.campi.length === 3 || r;
+});
+prova('ean', function () { var r = interpreta({ formato: 'EAN-13', testo: '8001234567897' }); return r.tipo === 'prodotto' && !r.avvisi.length || r; });
+prova('isbn', function () { var r = interpreta({ formato: 'EAN-13', testo: '9788804668237' }); return r.tipo === 'libro' || r; });
+prova('wifi', function () { var B = String.fromCharCode(92); var r = interpreta({ formato: 'QR', testo: 'WIFI:T:WPA;S:Rete' + B + ';A;P:pa' + B + ':ss;H:true;;' }); return r.campi[0].valore === 'Rete;A' && r.campi[1].valore === 'pa:ss' && r.azioni[0].dati.nascosta === true || r.campi; });
+prova('vcard', function () { var r = interpreta({ formato: 'QR', testo: 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:B;Utente;;;\r\nFN:Utente B\r\nTEL;TYPE=CELL:+39 000 0000\r\nEMAIL:b@example.org\r\nEND:VCARD' }); return r.tipo === 'contatto' && r.campi[0].valore === 'Utente B' || r.campi; });
+prova('mecard', function () { var r = interpreta({ formato: 'QR', testo: 'MECARD:N:A,Utente;TEL:123;EMAIL:a@example.org;;' }); return r.campi[0].valore === 'Utente A' || r.campi; });
+prova('evento', function () { var r = interpreta({ formato: 'QR', testo: 'BEGIN:VEVENT\nSUMMARY:Riunione\nDTSTART:20270115T093000\nDTEND:20270115T103000\nEND:VEVENT' }); return r.tipo === 'evento' && r.campi[1].valore === '15 gen 2027 09:30' || r.campi; });
+prova('sepa', function () { var r = interpreta({ formato: 'QR', testo: 'BCD\n002\n1\nSCT\n\nUtente A\nIT60X0542811101000000123456\nEUR12.50\n\n\nQuota' }); return r.tipo === 'bonifico' && !r.avvisi.length && r.campi[2].valore.indexOf('12,50') >= 0 || r; });
+prova('sepa iban errato', function () { var r = interpreta({ formato: 'QR', testo: 'BCD\n002\n1\nSCT\n\nUtente A\nIT60X0542811101000000123457\nEUR1\n' }); return r.avvisi[0] === 'IBAN non valido' || r.avvisi; });
+prova('pagopa', function () { var r = interpreta({ formato: 'QR', testo: 'PAGOPA|002|301000000012345678|01234567890|12345' }); return r.tipo === 'pagopa' && r.campi[2].valore.indexOf('123,45') >= 0 || r.campi; });
+prova('link punycode', function () { var r = interpreta({ formato: 'QR', testo: 'https://xn--pple-43d.com/login' }); return r.tipo === 'link' && r.avvisi.length === 1 || r; });
+prova('link utente', function () { var r = interpreta({ formato: 'QR', testo: 'https://example.org@example.net/' }); return r.host === 'example.net' && r.avvisi.length === 1 || r; });
+prova('geo', function () { return interpreta({ formato: 'QR', testo: 'geo:37.5,15.08' }).tipo === 'posizione'; });
+prova('sms', function () { var r = interpreta({ formato: 'QR', testo: 'SMSTO:123:ciao' }); return r.tipo === 'sms' && r.campi[1].valore === 'ciao' || r.campi; });
+prova('mailto', function () { var r = interpreta({ formato: 'QR', testo: 'mailto:a@example.org?subject=Ciao' }); return r.tipo === 'email' && r.campi[1].valore === 'Ciao' || r.campi; });
+prova('testo', function () { return interpreta({ formato: 'QR', testo: 'ciao mondo' }).tipo === 'testo'; });
+// creazione + rilettura logica
+prova('crea wifi', function () { var t = testoModello('wifi', { ssid: 'Rete;A', password: 'p:w' }).testo; var r = interpreta({ formato: 'QR', testo: t }); return r.campi[0].valore === 'Rete;A' && r.campi[1].valore === 'p:w' || t; });
+prova('crea sepa', function () { var t = testoModello('bonifico', { beneficiario: 'Utente A', iban: 'IT60 X054 2811 1010 0000 0123 456', importo: '12,5', causale: 'Quota' }).testo; var r = interpreta({ formato: 'QR', testo: t }); return r.tipo === 'bonifico' && !r.avvisi.length && r.campi.filter(function (c) { return c.nome === 'Importo'; })[0].valore.indexOf('12,50') >= 0 || [t, r.campi]; });
+prova('crea gs1', function () { var t = testoModello('gs1', { gtin: '800123456789', lotto: 'L1', scadenza: '2027-03-31' }).testo; return t === '(01)08001234567897(17)270331(10)L1' || t; });
+prova('crea contatto', function () { var t = testoModello('contatto', { nome: 'Utente', cognome: 'B', telefono: '123' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[0].valore === 'Utente B' || t; });
+prova('crea evento', function () { var t = testoModello('evento', { titolo: 'R', inizio: '2027-01-15T09:30' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[1].valore === '15 gen 2027 09:30' || t; });
+// bwip
+var c = document.createElement('canvas');
+[['qrcode', 'https://example.org'], ['datamatrix', 'abc'], ['azteccode', 'abc'], ['pdf417', 'abc'], ['ean13', '800123456789'], ['ean8', '9638507'], ['upca', '01234567890'],
+ ['code128', 'ABC-123'], ['code39', 'ABC123'], ['itf14', '0800123456789'], ['rationalizedCodabar', 'A123B'], ['microqrcode', '12345'],
+ ['gs1datamatrix', '(01)08001234567897(17)270331(10)L1'], ['gs1qrcode', '(01)08001234567897(10)L1'], ['gs1-128', '(01)08001234567897(10)L1']].forEach(function (x) {
+  prova('bwip ' + x[0], function () { disegna(c, x[0], x[1], { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, 2); return c.width > 10 || c.width; });
+});
+prova('bwip svg', function () { return /^<svg/.test(svg('qrcode', 'x', { colore: '#1f1c18', sfondo: 'trasparente' })) ; });
+prova('bwip errore ean', function () { try { disegna(c, 'ean13', 'abc', {}, 2); return 'nessun errore'; } catch (e) { return /cifre/.test(e.message) || e.message; } });
+document.getElementById('esito').textContent = (ko.length ? 'ERRORI ' + ko.length + '\n' + ko.join('\n') + '\n' : 'TUTTE OK ') + ok + ' riuscite';
+</script>

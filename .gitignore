@@ -1,5 +1,6 @@
 CLAUDE.md
 .claude/
 node_modules/
-android/app/build/
+/android/
 keystore/
+www/js/capacitor.js

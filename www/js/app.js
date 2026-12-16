@@ -1,0 +1,836 @@
+// Imago — interfaccia: Scansiona, Crea, NFC, Cronologia.
+'use strict';
+
+var VERSIONE = '0.1.0';
+var BUILD = '';
+
+// ---------- utilità ----------
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function I(n, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '"><use href="#i-' + n + '"/></svg>'; }
+function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+}
+var tAvviso;
+function avviso(t) {
+  var a = $('#avviso-breve');
+  a.textContent = t;
+  a.classList.add('on');
+  clearTimeout(tAvviso);
+  tAvviso = setTimeout(function () { a.classList.remove('on'); }, 2200);
+}
+function quando(ms) {
+  var d = new Date(ms), ora = new Date(), diff = (ora - d) / 1000;
+  if (diff < 60) return 'adesso';
+  if (diff < 3600) return Math.floor(diff / 60) + ' min fa';
+  var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (d.toDateString() === ora.toDateString()) return 'oggi ' + hm;
+  var ieri = new Date(ora); ieri.setDate(ora.getDate() - 1);
+  if (d.toDateString() === ieri.toDateString()) return 'ieri ' + hm;
+  return dataBreve(d);
+}
+function testoConGs(t) { return h(t).replace(/\u001d/g, '<span class="gs">GS</span>'); }
+
+// ---------- stato ----------
+var S = {
+  scheda: 'scan',
+  storia: carica('imago.storia', []),
+  imp: Object.assign({ scannerAvvio: true, serie: false }, carica('imago.imp', {})),
+  crea: Object.assign({ modello: 'link', dati: {}, simbolo: {}, stile: { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, formato: 'png' }, carica('imago.crea', {})),
+  filtro: 'tutti', cerca: '',
+  nfc: { stato: null, tag: null, attesa: null }
+};
+function carica(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function salva(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+function salvaStoria() { if (S.storia.length > 2000) S.storia.length = 2000; salva('imago.storia', S.storia); }
+
+function aggiungiLetto(c) {
+  var e = { id: id(), ora: c.ora || Date.now(), origine: 'letto', formato: c.formato, testo: c.testo, grezzo: c.grezzo };
+  S.storia.unshift(e);
+  salvaStoria();
+  return e;
+}
+function aggiungiCreato(testo, simbolo, modello, dati) {
+  var prec = S.storia[0];
+  if (prec && prec.origine === 'creato' && prec.testo === testo && prec.simbolo === simbolo) { prec.ora = Date.now(); salvaStoria(); return prec; }
+  var e = { id: id(), ora: Date.now(), origine: 'creato', formato: nomeSimbolo(simbolo), simbolo: simbolo, testo: testo, modello: modello, dati: dati };
+  S.storia.unshift(e);
+  salvaStoria();
+  return e;
+}
+function nomeSimbolo(s) {
+  var t = SIMBOLI_1D.concat(SIMBOLI_GS1, SIMBOLI_2D).filter(function (x) { return x[0] === s; })[0];
+  return t ? (/^gs1/.test(s) ? 'GS1 ' + t[1] : t[1]) : s;
+}
+
+var ICONA_TIPO = { link: 'link', uri: 'link', wifi: 'wifi', contatto: 'persona', evento: 'calendario', bonifico: 'euro', pagopa: 'euro', posizione: 'pin', telefono: 'telefono', sms: 'sms', email: 'email', prodotto: 'carrello', libro: 'libro', gs1: 'dm', testo: 'testo' };
+
+// ---------- navigazione ----------
+var pile = [];   // 'pagina' | 'foglio'
+function apriLivello(tipo) { pile.push(tipo); history.pushState({ l: pile.length }, ''); }
+window.addEventListener('popstate', function () {
+  var t = pile.pop();
+  if (t === 'foglio') chiudiFoglioOra();
+  else if (t === 'pagina') chiudiPaginaOra();
+});
+function indietro() { if (pile.length) history.back(); }
+
+function apriPagina(html, dopo) {
+  var p = $('#pagina');
+  p.innerHTML = html;
+  p.scrollTop = 0;
+  p.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(function () { p.classList.add('on'); });
+  if (pile[pile.length - 1] !== 'pagina') apriLivello('pagina');
+  if (dopo) dopo(p);
+}
+function chiudiPaginaOra() {
+  var p = $('#pagina');
+  p.classList.remove('on');
+  p.setAttribute('aria-hidden', 'true');
+  render();
+}
+function apriFoglio(html, dopo) {
+  var f = $('#foglio');
+  f.innerHTML = '<div class="maniglia"></div>' + html;
+  f.setAttribute('aria-hidden', 'false');
+  $('#velo').classList.add('on');
+  requestAnimationFrame(function () { f.classList.add('on'); });
+  apriLivello('foglio');
+  if (dopo) dopo(f);
+}
+function chiudiFoglioOra() {
+  $('#foglio').classList.remove('on');
+  $('#foglio').setAttribute('aria-hidden', 'true');
+  $('#velo').classList.remove('on');
+  if (S.nfc.attesa) annullaAttesaNfc();
+}
+function chiudiFoglio() { if (pile[pile.length - 1] === 'foglio') history.back(); }
+$('#velo').addEventListener('click', chiudiFoglio);
+
+function conferma(titolo, testo, nomeOk, pericolo) {
+  return new Promise(function (ok) {
+    var deciso = false;
+    apriFoglio('<h3>' + h(titolo) + '</h3>' + (testo ? '<p style="color:var(--ink2);font-weight:600;margin-bottom:16px">' + h(testo) + '</p>' : '') +
+      '<div class="griglia"><button class="btn" data-no>Annulla</button><button class="btn ' + (pericolo ? 'bordo' : 'pri') + '" data-si>' + h(nomeOk) + '</button></div>',
+      function (f) {
+        $('[data-no]', f).onclick = function () { deciso = true; chiudiFoglio(); ok(false); };
+        $('[data-si]', f).onclick = function () { deciso = true; chiudiFoglio(); setTimeout(function () { ok(true); }, 280); };
+      });
+    var osserva = setInterval(function () { if (!$('#foglio').classList.contains('on')) { clearInterval(osserva); if (!deciso) ok(false); } }, 300);
+  });
+}
+
+$('#nav').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-scheda]');
+  if (!b) return;
+  cambiaScheda(b.dataset.scheda);
+});
+function cambiaScheda(s) {
+  if (S.scheda === 'nfc' && s !== 'nfc') fermaNfc();
+  S.scheda = s;
+  $('#vista').scrollTop = 0;
+  render();
+}
+
+function render() {
+  $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.scheda === S.scheda); });
+  var v = $('#vista');
+  if (S.scheda === 'scan') v.innerHTML = vistaScan();
+  else if (S.scheda === 'crea') { v.innerHTML = vistaCrea(); dopoCrea(); }
+  else if (S.scheda === 'nfc') { v.innerHTML = vistaNfc(); dopoNfc(); }
+  else v.innerHTML = vistaStoria();
+}
+
+// ---------- Scansiona ----------
+function vistaScan() {
+  var recenti = S.storia.filter(function (e) { return e.origine === 'letto'; }).slice(0, 5);
+  return '<div class="testa"><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="Impostazioni">' + I('impost') + '</button></div>' +
+    '<button class="grande" data-a="scansiona"><span class="q">' + I('scan') + '</span><span><b>Scansiona</b><small>QR, barcode, DataMatrix, GS1</small></span></button>' +
+    '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + 'In serie</button><button class="btn" data-a="immagine">' + I('foto') + 'Da immagine</button></div>' +
+    (recenti.length ? '<div class="etichetta">Recenti<span class="sp"></span><button data-a="tutti">Tutti</button></div><div class="righe">' + recenti.map(rigaStoria).join('') + '</div>' : '');
+}
+
+function rigaStoria(e) {
+  var r = interpreta(e);
+  var titolo = titoloVoce(e, r);
+  return '<button class="riga" data-voce="' + e.id + '"><span class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</span>' +
+    '<span class="t"><b>' + h(titolo) + '</b><small>' + h((e.origine === 'creato' ? 'Creato · ' : '') + r.titolo + ' · ' + e.formato + ' · ' + quando(e.ora)) + '</small></span>' +
+    (e.preferito ? '<span class="stella">' + I('stella-piena') + '</span>' : '') + '</button>';
+}
+function titoloVoce(e, r) {
+  if (r.tipo === 'link') return r.host || e.testo;
+  if (r.tipo === 'gs1') {
+    var lotto = r.campi.filter(function (c) { return c.ai === '10'; })[0], gt = r.campi.filter(function (c) { return c.ai === '01'; })[0];
+    return [gt && gt.valore, lotto && 'Lotto ' + lotto.valore].filter(Boolean).join(' · ') || e.testo;
+  }
+  if (r.campi.length && r.tipo !== 'testo') return String(r.campi[0].valore);
+  return (e.testo || '').replace(/\s+/g, ' ').slice(0, 120) || '—';
+}
+
+function scansiona(serie) {
+  Nativo.scansiona(serie).then(function (r) {
+    var l = (r && r.codici) || [];
+    if (!l.length) return;
+    var voci = l.map(aggiungiLetto);
+    if (voci.length === 1) apriVoce(voci[0].id);
+    else apriSerie(voci);
+    render();
+  }, function (e) {
+    if (e && e.code === 'permesso') avviso('Serve il permesso della fotocamera');
+    else avviso((e && e.message) || 'Fotocamera non disponibile');
+  });
+}
+
+function daImmagine() { $('#file-immagine').value = ''; $('#file-immagine').click(); }
+$('#file-immagine').addEventListener('change', function (ev) {
+  var f = ev.target.files[0];
+  if (!f) return;
+  var lettore = new FileReader();
+  lettore.onload = function () {
+    ridimensiona(lettore.result, 2400).then(function (url) {
+      return Nativo.scansionaImmagine(url);
+    }).then(function (r) {
+      var l = (r && r.codici) || [];
+      if (!l.length) { avviso('Nessun codice nell\'immagine'); return; }
+      var voci = l.map(aggiungiLetto);
+      if (voci.length === 1) apriVoce(voci[0].id); else apriSerie(voci);
+      render();
+    }, function (e) { avviso((e && e.message) || 'Lettura non riuscita'); });
+  };
+  lettore.readAsDataURL(f);
+});
+function ridimensiona(url, max) {
+  return new Promise(function (ok) {
+    var img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, max / Math.max(img.width, img.height));
+      if (k === 1) return ok(url);
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.92));
+    };
+    img.onerror = function () { ok(url); };
+    img.src = url;
+  });
+}
+
+function apriSerie(voci) {
+  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>' + voci.length + ' codici</h2>' +
+    '<button class="tb" data-a="copia-serie" aria-label="Copia">' + I('copia') + '</button><button class="tb" data-a="csv-serie" aria-label="Esporta">' + I('tabella') + '</button></div>' +
+    '<div class="righe">' + voci.map(rigaStoria).join('') + '</div>', function (p) {
+      p._voci = voci;
+    });
+}
+
+// ---------- dettaglio ----------
+function voce(idv) { return S.storia.filter(function (e) { return e.id === idv; })[0]; }
+
+function apriVoce(idv) {
+  var e = voce(idv);
+  if (!e) return;
+  var r = interpreta(e);
+  var campi = r.campi.length ? '<div class="etichetta">Contenuto</div><div class="campi">' + r.campi.map(function (c) {
+    return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">Scaduto</span>' : '') + '</b></div>';
+  }).join('') + '</div>' : '';
+  var avvisi = r.avvisi.map(function (a) { return '<div class="avviso">' + I('avviso') + '<span>' + h(a) + '</span></div>'; }).join('');
+  var azioni = r.azioni.map(function (a, i) {
+    return '<button class="btn ' + (i === 0 ? 'acc' : '') + '" data-azione="' + i + '">' + h(a.nome) + '</button>';
+  }).join('');
+  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2></h2>' +
+    '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-label="Preferito">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
+    '<button class="tb" data-a="menu-voce" aria-label="Altro">' + I('altro') + '</button></div>' +
+    '<div class="tipo"><div class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</div><div><b>' + h(r.titolo) + '</b><small>' + h(e.formato + ' · ' + quando(e.ora)) + '</small></div></div>' +
+    avvisi + campi +
+    '<div class="etichetta">Testo ' + (e.origine === 'creato' ? 'codificato' : 'letto') + '</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
+    '<div id="esito-ricerca"></div>' +
+    '<div class="azioni">' + azioni + '<button class="btn pri" data-a="copia-voce">' + I('copia') + 'Copia</button>' +
+    '<button class="btn solo" data-a="condividi-voce" aria-label="Condividi">' + I('condividi') + '</button>' +
+    (e.origine === 'creato' ? '<button class="btn" data-a="modifica-voce">' + I('scrivi') + 'Modifica</button>' : '') + '</div>',
+    function (p) { p._voce = e; p._r = r; });
+}
+
+function eseguiAzione(a) {
+  var d = a.dati;
+  switch (a.id) {
+    case 'apri': Nativo.apri(d).catch(function (e) { avviso(e.message); }); break;
+    case 'copia': Nativo.copia(d).then(function () { avviso('Copiato'); }); break;
+    case 'wifi': Nativo.wifi(d).catch(function (e) { avviso(e.message); }); break;
+    case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(e.message); }); break;
+    case 'evento': Nativo.evento(d).catch(function (e) { avviso(e.message); }); break;
+    case 'cercaProdotto': cercaProdotto(d); break;
+    case 'cercaLibro': cercaLibro(d); break;
+  }
+}
+
+function mostraEsito(html) { var x = $('#esito-ricerca'); if (x) x.innerHTML = html; }
+function cercaProdotto(codice) {
+  mostraEsito('<div class="scheda-prodotto"><div><small>Ricerca su Open Food Facts…</small></div></div>');
+  fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(codice) + '.json?fields=product_name,product_name_it,brands,quantity,image_front_small_url')
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var p = j && j.status === 1 && j.product;
+      if (!p) return mostraEsito('<div class="scheda-prodotto"><div><b>Non trovato</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Web</button></div>');
+      mostraEsito('<div class="scheda-prodotto">' + (p.image_front_small_url ? '<img src="' + h(p.image_front_small_url) + '" alt="">' : '') +
+        '<div><b>' + h(p.product_name_it || p.product_name || 'Senza nome') + '</b><small>' + h([p.brands, p.quantity].filter(Boolean).join(' · ')) + '</small><br><small>Open Food Facts</small></div></div>');
+    })
+    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione</span></div>'); });
+}
+function cercaLibro(isbn) {
+  mostraEsito('<div class="scheda-prodotto"><div><small>Ricerca su Open Library…</small></div></div>');
+  fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + encodeURIComponent(isbn) + '&format=json&jscmd=data')
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var b = j && j['ISBN:' + isbn];
+      if (!b) return mostraEsito('<div class="scheda-prodotto"><div><b>Non trovato</b><small>Open Library</small></div><button class="btn" style="margin-left:auto" data-web="' + h(isbn) + '">Web</button></div>');
+      var aut = (b.authors || []).map(function (a) { return a.name; }).join(', ');
+      mostraEsito('<div class="scheda-prodotto">' + (b.cover && b.cover.medium ? '<img src="' + h(b.cover.medium) + '" alt="">' : '') +
+        '<div><b>' + h(b.title) + '</b><small>' + h([aut, b.publish_date].filter(Boolean).join(' · ')) + '</small><br><small>Open Library</small></div></div>');
+    })
+    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione</span></div>'); });
+}
+
+function menuVoce(e) {
+  apriFoglio('<div class="menu-v">' +
+    '<button data-m="testo">' + I('condividi') + 'Condividi il testo</button>' +
+    '<button data-m="crea">' + I('crea') + 'Crea un codice uguale</button>' +
+    '<button data-m="elimina" class="pericolo">' + I('cestino') + 'Elimina</button></div>', function (f) {
+      f.onclick = function (ev) {
+        var b = ev.target.closest('[data-m]');
+        if (!b) return;
+        chiudiFoglio();
+        if (b.dataset.m === 'testo') Nativo.condividiTesto(e.testo).catch(function () { });
+        if (b.dataset.m === 'crea') setTimeout(function () { creaDaVoce(e); }, 300);
+        if (b.dataset.m === 'elimina') setTimeout(function () {
+          S.storia = S.storia.filter(function (x) { return x.id !== e.id; });
+          salvaStoria();
+          indietro();
+          avviso('Eliminato');
+        }, 300);
+      };
+    });
+}
+
+function creaDaVoce(e) {
+  if (e.origine === 'creato' && e.modello) {
+    S.crea.modello = e.modello;
+    S.crea.dati[e.modello] = Object.assign({}, e.dati);
+    S.crea.simbolo[e.modello] = e.simbolo;
+  } else {
+    var r = interpreta(e);
+    if (r.tipo === 'gs1') {
+      S.crea.modello = 'gs1';
+      var d = {};
+      r.gs1.campi.forEach(function (c) {
+        if (c.ai === '01') d.gtin = c.valore;
+        if (c.ai === '10') d.lotto = c.valore;
+        if (c.ai === '21') d.seriale = c.valore;
+        if (c.ai === '30') d.quantita = c.valore;
+        if (c.ai === '17' && /^\d{6}$/.test(c.valore)) { var dt = dataGs1(c.valore); d.scadenza = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+      });
+      S.crea.dati.gs1 = d;
+    } else if (/^(EAN|UPC|Code|ITF|Codabar)/.test(e.formato)) {
+      S.crea.modello = 'barcode';
+      S.crea.dati.barcode = { valore: e.testo };
+      var mappa = { 'EAN-13': 'ean13', 'EAN-8': 'ean8', 'UPC-A': 'upca', 'Code 128': 'code128', 'Code 39': 'code39', 'ITF': 'itf14', 'Codabar': 'rationalizedCodabar' };
+      S.crea.simbolo.barcode = mappa[e.formato] || 'code128';
+    } else {
+      S.crea.modello = 'testo';
+      S.crea.dati.testo = { testo: e.testo };
+      var m2 = { QR: 'qrcode', DataMatrix: 'datamatrix', Aztec: 'azteccode', PDF417: 'pdf417' };
+      S.crea.simbolo.testo = m2[e.formato] || 'qrcode';
+    }
+  }
+  salva('imago.crea', S.crea);
+  var n = pile.length;
+  pile.length = 0;
+  if (n) history.go(-n);
+  $('#pagina').classList.remove('on');
+  cambiaScheda('crea');
+}
+
+// ---------- Crea ----------
+function modello() { return MODELLI.filter(function (m) { return m.id === S.crea.modello; })[0] || MODELLI[0]; }
+function simboliPer(mid) { return mid === 'gs1' ? SIMBOLI_GS1 : mid === 'barcode' ? SIMBOLI_1D : SIMBOLI_2D; }
+function simboloAttivo() {
+  var m = S.crea.modello, l = simboliPer(m), s = S.crea.simbolo[m];
+  if (m === 'bonifico') return 'qrcode';
+  return l.some(function (x) { return x[0] === s; }) ? s : l[0][0];
+}
+
+var COLORI = ['#1f1c18', '#b8203a', '#1d3f8f', '#3d6b35', '#6b46c1', '#000000'];
+var SFONDI = ['#ffffff', '#f4efe6', 'trasparente'];
+
+function vistaCrea() {
+  var m = modello(), d = S.crea.dati[m.id] || {}, sim = simboloAttivo(), st = S.crea.stile;
+  var campi = m.campi.map(function (c) {
+    var v = d[c.k] == null ? '' : d[c.k];
+    if (c.tipo === 'si') return '<div class="si"><span>' + h(c.nome) + '</span><button class="interr' + (v ? ' on' : '') + '" data-si="' + c.k + '" aria-label="' + h(c.nome) + '"></button></div>';
+    if (c.tipo === 'scelta') return '<label>' + h(c.nome) + '</label><div class="chips piccole">' + c.scelte.map(function (s) {
+      return '<button class="chip' + ((v || c.scelte[0][0]) === s[0] ? ' on' : '') + '" data-scelta="' + c.k + '" data-v="' + s[0] + '">' + h(s[1]) + '</button>';
+    }).join('') + '</div>';
+    var attr = ' data-campo="' + c.k + '" class="input' + (c.mono ? ' mono' : '') + '" placeholder="' + h(c.segnaposto || c.nome) + '"';
+    if (c.tipo === 'area') return '<textarea' + attr + '>' + h(v) + '</textarea>';
+    var tipo = { url: 'url', tel: 'tel', email: 'email', date: 'date', 'datetime-local': 'datetime-local' }[c.tipo] || 'text';
+    var im = c.tipo === 'numero' ? ' inputmode="numeric"' : c.tipo === 'decimal' ? ' inputmode="decimal"' : '';
+    var lab = (c.tipo === 'date' || c.tipo === 'datetime-local') ? '<label>' + h(c.nome) + '</label>' : '';
+    return lab + '<input type="' + tipo + '"' + im + attr + ' value="' + h(v) + '" autocomplete="off" autocapitalize="' + (c.mono || c.tipo === 'url' || c.tipo === 'email' ? 'off' : 'sentences') + '">';
+  }).join('');
+  var simboli = m.id === 'bonifico' ? '' : '<div class="etichetta">Simbolo</div><div class="chips piccole">' + simboliPer(m.id).map(function (s) {
+    return '<button class="chip' + (s[0] === sim ? ' on' : '') + '" data-simbolo="' + s[0] + '">' + h(s[1]) + '</button>';
+  }).join('') + '</div>';
+  var ec = /qrcode/.test(sim) && sim !== 'microqrcode' && sim !== 'rectangularmicroqrcode' ? '<div class="etichetta">Correzione</div><div class="chips piccole">' + [['L', '7%'], ['M', '15%'], ['Q', '25%'], ['H', '30%']].map(function (x) {
+    return '<button class="chip' + (st.ec === x[0] ? ' on' : '') + '" data-ec="' + x[0] + '">' + x[0] + ' · ' + x[1] + '</button>';
+  }).join('') + '</div>' : '';
+  return '<div class="testa"><h1>Crea</h1></div>' +
+    '<div class="chips">' + MODELLI.map(function (x) { return '<button class="chip' + (x.id === m.id ? ' on' : '') + '" data-modello="' + x.id + '">' + h(x.nome) + '</button>'; }).join('') + '</div>' +
+    '<div class="anteprima" id="anteprima"><canvas id="tela"></canvas><span class="ok neutro" id="verifica">—</span></div>' +
+    '<div class="azioni"><button class="btn acc" style="flex:1" data-a="salva-codice">' + I('salva') + 'Salva</button>' +
+    '<button class="btn" data-a="formato">' + (S.crea.formato === 'svg' ? 'SVG' : 'PNG') + '</button>' +
+    '<button class="btn solo" data-a="condividi-codice" aria-label="Condividi">' + I('condividi') + '</button></div>' +
+    '<div class="etichetta">Contenuto</div><div class="modulo" style="margin-top:0">' + campi + '</div>' +
+    simboli +
+    '<div class="etichetta">Colore</div><div class="colori">' + COLORI.map(function (c) { return '<button class="colore' + (st.colore === c ? ' on' : '') + '" style="background:' + c + '" data-colore="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
+    '<div class="etichetta">Sfondo</div><div class="colori">' + SFONDI.map(function (c) { return '<button class="colore' + (c === 'trasparente' ? ' trasp' : '') + (st.sfondo === c ? ' on' : '') + '"' + (c !== 'trasparente' ? ' style="background:' + c + '"' : '') + ' data-sfondo="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
+    ec;
+}
+
+var tVerifica, ultimoCodice = null;
+function dopoCrea() { disegnaAnteprima(); }
+
+function disegnaAnteprima() {
+  var m = modello(), d = S.crea.dati[m.id] || {}, sim = simboloAttivo();
+  var tela = $('#tela'), ver = $('#verifica'), box = $('#anteprima');
+  if (!tela) return;
+  var old = $('.errore', box); if (old) old.remove();
+  var t = testoModello(m.id, d);
+  ultimoCodice = null;
+  if (t.errore) {
+    tela.style.display = 'none';
+    ver.className = 'ok neutro'; ver.textContent = '—';
+    if (t.errore !== 'vuoto') box.insertAdjacentHTML('afterbegin', '<div class="errore">' + h(t.errore) + '</div>');
+    return;
+  }
+  var simbolo = t.simbolo || sim;
+  var stile = Object.assign({}, S.crea.stile, { ec: t.eclevel || S.crea.stile.ec });
+  try {
+    disegna(tela, simbolo, t.testo, stile, 4);
+    tela.style.display = '';
+    ultimoCodice = { testo: t.testo, simbolo: simbolo, stile: stile, modello: m.id, dati: Object.assign({}, d) };
+  } catch (e) {
+    tela.style.display = 'none';
+    box.insertAdjacentHTML('afterbegin', '<div class="errore">' + h(e.message) + '</div>');
+    ver.className = 'ok neutro'; ver.textContent = '—';
+    return;
+  }
+  // contrasto: colore e sfondo troppo simili
+  var bassoContrasto = stile.sfondo !== 'trasparente' && contrasto(stile.colore, stile.sfondo) < 3;
+  ver.className = 'ok neutro'; ver.textContent = 'Verifica…';
+  clearTimeout(tVerifica);
+  var atteso = ultimoCodice;
+  tVerifica = setTimeout(function () { verifica(atteso, bassoContrasto); }, 350);
+}
+
+function lum(hex) {
+  var c = [1, 3, 5].map(function (i) { var x = parseInt(hex.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrasto(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+/** Rilegge il codice appena creato: lo disegna con margine bianco e lo passa al lettore. */
+function verifica(atteso, bassoContrasto) {
+  if (atteso !== ultimoCodice) return;
+  var ver = $('#verifica');
+  var c = document.createElement('canvas');
+  try { disegna(c, atteso.simbolo, atteso.testo, Object.assign({}, atteso.stile, { sfondo: atteso.stile.sfondo === 'trasparente' ? '#ffffff' : atteso.stile.sfondo }), 6); } catch (e) { return; }
+  var m = document.createElement('canvas'), pad = 60;
+  m.width = c.width + pad * 2; m.height = c.height + pad * 2;
+  var g = m.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, m.width, m.height);
+  g.drawImage(c, pad, pad);
+  Nativo.scansionaImmagine(m.toDataURL('image/png')).then(function (r) {
+    if (atteso !== ultimoCodice || !ver) return;
+    var l = (r && r.codici) || [];
+    var norm = function (s) { return String(s || '').replace(/\u001d/g, '').replace(/[()]/g, '').replace(/\r\n/g, '\n'); };
+    var ok = l.some(function (x) { return norm(x.testo) === norm(atteso.testo) || (atteso.simbolo.indexOf('gs1') === 0 && norm(x.testo).indexOf(norm(atteso.testo).slice(2, 16)) >= 0) || (/ean|upc/.test(atteso.simbolo) && norm(x.testo).indexOf(norm(atteso.testo)) === 0); });
+    if (ok && !bassoContrasto) { ver.className = 'ok'; ver.innerHTML = I('spunta') + 'Leggibile · ' + h(nomeSimbolo(atteso.simbolo)); }
+    else if (ok) { ver.className = 'ok no'; ver.innerHTML = I('avviso') + 'Contrasto basso'; }
+    else if (/microqr|rectangularmicro/.test(atteso.simbolo)) { ver.className = 'ok neutro'; ver.textContent = nomeSimbolo(atteso.simbolo) + ' · verifica non disponibile'; }
+    else { ver.className = 'ok no'; ver.innerHTML = I('avviso') + 'Non leggibile'; }
+  }, function () {
+    if (atteso !== ultimoCodice || !ver) return;
+    ver.className = 'ok neutro'; ver.textContent = nomeSimbolo(atteso.simbolo) + (bassoContrasto ? ' · contrasto basso' : '');
+  });
+}
+
+function fileCodice(alta) {
+  var u = ultimoCodice;
+  if (!u) return null;
+  var base = 'imago-' + u.modello + '-' + new Date().toISOString().slice(0, 10);
+  if (S.crea.formato === 'svg') {
+    var s = svg(u.simbolo, u.testo, u.stile);
+    return { nome: base + '.svg', mime: 'image/svg+xml', dati: btoa(unescape(encodeURIComponent(s))) };
+  }
+  var c = document.createElement('canvas');
+  disegna(c, u.simbolo, u.testo, u.stile, alta ? 12 : 6);
+  return { nome: base + '.png', mime: 'image/png', dati: c.toDataURL('image/png').split(',')[1] };
+}
+
+$('#vista').addEventListener('input', function (e) {
+  var k = e.target.dataset && e.target.dataset.campo;
+  if (!k) return;
+  var m = S.crea.modello;
+  S.crea.dati[m] = S.crea.dati[m] || {};
+  S.crea.dati[m][k] = e.target.value;
+  salva('imago.crea', S.crea);
+  disegnaAnteprima();
+});
+
+// ---------- NFC ----------
+var nfcAscolto = false;
+function vistaNfc() {
+  var n = S.nfc, st = n.stato;
+  var testa = '<div class="testa"><h1>NFC</h1>' + (n.tag ? '<button class="tb" data-a="nfc-nuovo" aria-label="Leggi un altro tag">' + I('nfc') + '</button>' : '') + '</div>';
+  if (!st) return testa + '<div class="vuoto">…</div>';
+  if (!st.presente) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>NFC non disponibile</b></div>';
+  if (!st.attivo) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>NFC spento</b><button class="btn acc" data-a="nfc-attiva">Attiva</button></div>';
+  if (!n.tag) return testa + '<div class="attesa"><div class="cerchi">' + I('nfc') + '</div><b>Avvicina un tag</b></div>' +
+    '<div class="griglia"><button class="btn acc" data-a="nfc-scrivi">' + I('scrivi') + 'Scrivi</button><button class="btn" data-a="nfc-ha">' + I('casa') + 'Home Assistant</button></div>' +
+    (st.finto ? '<div class="azioni"><button class="btn" data-a="nfc-finto">Tag di prova</button></div>' : '');
+  return testa + schedaTag(n.tag) + recordTag(n.tag) +
+    '<div class="griglia">' +
+    '<button class="btn acc" data-a="nfc-scrivi"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('scrivi') + 'Scrivi</button>' +
+    '<button class="btn" data-a="nfc-copia"' + (!(n.tag.record || []).length ? ' disabled' : '') + '>' + I('copia') + 'Copia tag</button>' +
+    '<button class="btn" data-a="nfc-ha">' + I('casa') + 'Home Assistant</button>' +
+    '<button class="btn" data-a="nfc-cancella"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('gomma') + 'Cancella</button>' +
+    '<button class="btn bordo" data-a="nfc-blocca"' + (!n.tag.bloccabile ? ' disabled' : '') + '>' + I('lucchetto') + 'Blocca</button>' +
+    '<button class="btn" data-a="nfc-uid">' + I('copia') + 'UID</button></div>';
+}
+
+function schedaTag(t) {
+  var cap = t.capacita || 0, us = t.usati || 0, perc = cap ? Math.min(100, Math.round(us / cap * 100)) : 0;
+  var stato = t.carta ? 'Carta contactless' : t.ndef ? (t.scrivibile ? 'Scrivibile' : 'Sola lettura') : t.formattabile ? 'Da formattare' : 'Non NDEF';
+  return '<div class="tag"><div class="onde"></div><small>' + h([t.tipoNdef || t.famiglia, t.chip && t.famiglia && t.tipoNdef ? t.famiglia : ''].filter(Boolean).join(' · ') || 'Tag NFC') + '</small>' +
+    '<b>' + h(t.chip || (t.carta ? 'Carta' : t.famiglia) || 'Tag') + '</b>' +
+    '<div class="uid mono sel">UID ' + h(t.uid) + '</div>' +
+    (t.ndef ? '<div class="mem"><i style="width:' + perc + '%"></i></div><div class="memt"><span>' + us + ' / ' + cap + ' byte</span><span>' + stato + '</span></div>' : '<div class="memt" style="margin-top:12px"><span>' + h((t.tecnologie || []).join(' · ')) + '</span><span>' + stato + '</span></div>') +
+    '</div>';
+}
+
+var ICONA_REC = { uri: 'link', testo: 'testo', wifi: 'wifi', contatto: 'persona', app: 'app', mime: 'tabella', vuoto: 'gomma', altro: 'tabella' };
+function recordTag(t) {
+  var r = t.record || [];
+  if (t.carta) return '<div class="avviso" style="margin-top:12px">' + I('lucchetto') + '<span>Carta di pagamento o documento: i dati non vengono letti</span></div>';
+  if (!r.length) return '<div class="etichetta">Record · 0</div><div class="vuoto" style="padding:14px 0">Vuoto</div>';
+  return '<div class="etichetta">Record · ' + r.length + '</div>' + r.map(function (x, i) {
+    var titolo = x.tipo === 'wifi' ? x.ssid : x.tipo === 'contatto' ? (righeVcard(x.valore || '').FN || [''])[0] || 'vCard' : x.tipo === 'vuoto' ? 'Record vuoto' : (x.valore || x.mime || '—');
+    var sotto = { uri: 'Link', testo: 'Testo' + (x.lingua ? ' · ' + x.lingua : ''), wifi: 'Wi-Fi', contatto: 'Contatto', app: 'Apre l\'app', mime: x.mime || 'Dati', vuoto: '', altro: 'Tipo ' + (x.valore || x.tnf) }[x.tipo] || '';
+    return '<button class="rec" style="width:100%;text-align:left" data-rec="' + i + '"><div class="q">' + I(ICONA_REC[x.tipo] || 'tabella') + '</div><div class="t"><b>' + h(titolo) + '</b><small>' + h(sotto + (x.byte != null ? ' · ' + x.byte + ' byte' : '')) + '</small></div></button>';
+  }).join('');
+}
+
+function dopoNfc() {
+  if (S.nfc.stato) { if (S.nfc.stato.attivo) avviaNfc(); return; }
+  Nativo.nfcStato().then(function (st) {
+    S.nfc.stato = st;
+    if (S.scheda === 'nfc') render();
+  });
+}
+function avviaNfc() { if (!nfcAscolto) { nfcAscolto = true; Nativo.nfcAscolta(); } }
+function fermaNfc() { if (nfcAscolto) { nfcAscolto = false; Nativo.nfcFerma(); } }
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && S.scheda === 'nfc') Nativo.nfcStato().then(function (st) {
+    var cambiato = !S.nfc.stato || st.attivo !== S.nfc.stato.attivo;
+    S.nfc.stato = st;
+    if (cambiato) { nfcAscolto = false; if (!$('#foglio').classList.contains('on')) render(); }
+  });
+});
+Nativo.suTag(function (t) {
+  if (S.nfc.attesa) return;   // l'esito arriva dalla promessa della scrittura
+  S.nfc.tag = t;
+  if (S.scheda === 'nfc' && !$('#pagina').classList.contains('on')) render();
+});
+
+function attesaNfc(titolo, promessa, fatto) {
+  S.nfc.attesa = true;
+  apriFoglio('<div class="attesa" style="background:none;padding:14px 0 6px"><div class="cerchi">' + I('nfc') + '</div><b>' + h(titolo) + '</b></div><button class="btn" style="width:100%" data-a="nfc-annulla">Annulla</button>');
+  promessa.then(function (t) {
+    S.nfc.attesa = null;
+    S.nfc.tag = t;
+    var editor = pile.indexOf('pagina') >= 0;
+    var n = pile.length;
+    pile.length = 0;
+    if (n) history.go(-n);
+    $('#foglio').classList.remove('on'); $('#velo').classList.remove('on');
+    if (editor) { $('#pagina').classList.remove('on'); }
+    avviso(fatto);
+    render();
+  }, function (e) {
+    var annullato = e && e.code === 'annullato';
+    S.nfc.attesa = null;
+    if (!annullato) { chiudiFoglio(); avviso((e && e.message) || 'Operazione non riuscita'); }
+  });
+}
+function annullaAttesaNfc() { if (S.nfc.attesa) { S.nfc.attesa = null; Nativo.nfcAnnulla(); } }
+
+// editor dei record da scrivere
+var TIPI_REC = [['uri', 'Link'], ['testo', 'Testo'], ['wifi', 'Wi-Fi'], ['contatto', 'Contatto'], ['app', 'App']];
+var bozzaNfc = [];
+function editorNfc(iniziali) {
+  bozzaNfc = iniziali || (bozzaNfc.length ? bozzaNfc : [{ tipo: 'uri', valore: '' }]);
+  apriPagina(htmlEditorNfc(), function () { });
+}
+function htmlEditorNfc() {
+  var byte = 0;
+  try { byte = stimaNdef(bozzaNfc); } catch (e) { }
+  var cap = S.nfc.tag && S.nfc.tag.capacita;
+  return '<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>Scrivi tag</h2></div>' +
+    bozzaNfc.map(function (r, i) {
+      var c = '';
+      if (r.tipo === 'uri') c = '<input class="input mono" data-rec-campo="' + i + ':valore" placeholder="https://example.org" value="' + h(r.valore) + '" autocapitalize="off">';
+      if (r.tipo === 'testo') c = '<textarea class="input" data-rec-campo="' + i + ':valore" placeholder="Testo">' + h(r.valore) + '</textarea>';
+      if (r.tipo === 'app') c = '<input class="input mono" data-rec-campo="' + i + ':valore" placeholder="com.example.app" value="' + h(r.valore) + '" autocapitalize="off">';
+      if (r.tipo === 'wifi') c = '<input class="input" data-rec-campo="' + i + ':ssid" placeholder="Rete" value="' + h(r.ssid) + '"><input class="input" data-rec-campo="' + i + ':password" placeholder="Password" value="' + h(r.password) + '" autocapitalize="off">';
+      if (r.tipo === 'contatto') c = '<input class="input" data-rec-campo="' + i + ':nome" placeholder="Nome e cognome" value="' + h(r.nome) + '"><input class="input" type="tel" data-rec-campo="' + i + ':telefono" placeholder="Telefono" value="' + h(r.telefono) + '"><input class="input" type="email" data-rec-campo="' + i + ':email" placeholder="Email" value="' + h(r.email) + '" autocapitalize="off">';
+      if (r.tipo === 'grezzo') c = '<div class="rec"><div class="q">' + I('copia') + '</div><div class="t"><b>' + h(r.titolo || 'Record copiato') + '</b><small>' + h(r.sotto || '') + '</small></div></div>';
+      return '<div class="etichetta">Record ' + (i + 1) + '<span class="sp"></span>' + (bozzaNfc.length > 1 ? '<button data-rec-togli="' + i + '">Togli</button>' : '') + '</div>' +
+        (r.tipo !== 'grezzo' ? '<div class="chips piccole" style="margin-bottom:8px">' + TIPI_REC.map(function (t) { return '<button class="chip' + (t[0] === r.tipo ? ' on' : '') + '" data-rec-tipo="' + i + ':' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' : '') +
+        '<div class="modulo" style="margin-top:0">' + c + '</div>';
+    }).join('') +
+    '<div class="azioni"><button class="btn" data-a="rec-aggiungi">' + I('piu') + 'Record</button><span style="flex:1"></span><span class="ok neutro" id="stima">' + byte + (cap ? ' / ' + cap : '') + ' byte</span></div>' +
+    '<button class="btn acc" style="width:100%;margin-top:18px" data-a="rec-scrivi">' + I('nfc') + 'Scrivi sul tag</button>';
+}
+function recordDaBozza() {
+  return bozzaNfc.map(function (r) {
+    if (r.tipo === 'contatto') {
+      var v = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + (r.nome || '')];
+      if (r.telefono) v.push('TEL:' + r.telefono);
+      if (r.email) v.push('EMAIL:' + r.email);
+      v.push('END:VCARD');
+      return { tipo: 'contatto', valore: v.join('\r\n') };
+    }
+    if (r.tipo === 'wifi') return { tipo: 'wifi', ssid: r.ssid || '', password: r.password || '', protezione: r.password ? 'WPA' : 'nopass' };
+    if (r.tipo === 'testo') return { tipo: 'testo', valore: r.valore || '', lingua: 'it' };
+    if (r.tipo === 'grezzo') return r;
+    return { tipo: r.tipo, valore: r.valore || '' };
+  });
+}
+function stimaNdef(b) {
+  // stima: intestazione breve (3 byte + tipo) + contenuto
+  return recordDaBozza().reduce(function (s, r) {
+    var n = 0, enc = function (x) { return unescape(encodeURIComponent(x || '')).length; };
+    if (r.tipo === 'uri') n = 4 + Math.max(1, enc(r.valore) - (/^https:\/\/www\./.test(r.valore) ? 12 : /^https?:\/\//.test(r.valore) ? 7 : 0));
+    else if (r.tipo === 'testo') n = 4 + 3 + enc(r.valore);
+    else if (r.tipo === 'wifi') n = 3 + 23 + 4 + 50 + enc(r.ssid) + enc(r.password);
+    else if (r.tipo === 'contatto') n = 3 + 10 + enc(r.valore);
+    else if (r.tipo === 'app') n = 3 + 15 + enc(r.valore);
+    else if (r.tipo === 'grezzo') n = 3 + atob(r.tipoB64 || '').length + atob(r.datiB64 || '').length;
+    return s + n + (n > 258 ? 3 : 0);
+  }, 0) + 2;
+}
+
+$('#pagina').addEventListener('input', function (e) {
+  var k = e.target.dataset && e.target.dataset.recCampo;
+  if (!k) return;
+  var p = k.split(':');
+  bozzaNfc[+p[0]][p[1]] = e.target.value;
+  var s = $('#stima');
+  if (s) { var cap = S.nfc.tag && S.nfc.tag.capacita, n = stimaNdef(bozzaNfc); s.textContent = n + (cap ? ' / ' + cap : '') + ' byte'; s.className = 'ok ' + (cap && n > cap ? 'no' : 'neutro'); }
+});
+
+function ridisegnaEditor() { $('#pagina').innerHTML = htmlEditorNfc(); }
+
+function copiaTag() {
+  var t = S.nfc.tag;
+  bozzaNfc = (t.record || []).map(function (r) {
+    return { tipo: 'grezzo', tnf: r.tnf, tipoB64: r.tipoB64 || '', idB64: r.idB64 || '', datiB64: r.datiB64 || '', titolo: r.valore || r.ssid || r.mime || r.tipo, sotto: (r.byte || 0) + ' byte' };
+  });
+  editorNfc(bozzaNfc);
+}
+
+// ---------- Cronologia ----------
+function vistaStoria() {
+  var q = S.cerca.toLowerCase(), f = S.filtro;
+  var l = S.storia.filter(function (e) {
+    if (f === 'letti' && e.origine !== 'letto') return false;
+    if (f === 'creati' && e.origine !== 'creato') return false;
+    if (f === 'preferiti' && !e.preferito) return false;
+    return !q || (e.testo || '').toLowerCase().indexOf(q) >= 0 || (e.formato || '').toLowerCase().indexOf(q) >= 0;
+  });
+  return '<div class="testa"><h1>Cronologia</h1><button class="tb" data-a="menu-storia" aria-label="Altro">' + I('altro') + '</button></div>' +
+    '<label class="cerca">' + I('cerca') + '<input id="cerca" type="search" placeholder="Cerca" value="' + h(S.cerca) + '" autocomplete="off"></label>' +
+    '<div class="chips piccole" style="margin-bottom:12px">' + [['tutti', 'Tutti'], ['letti', 'Letti'], ['creati', 'Creati'], ['preferiti', 'Preferiti']].map(function (x) {
+      return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-filtro="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>' +
+    (l.length ? '<div class="righe">' + l.slice(0, 300).map(rigaStoria).join('') + '</div>' : '<div class="vuoto">' + (S.storia.length ? 'Nessun risultato' : 'Vuota') + '</div>');
+}
+$('#vista').addEventListener('input', function (e) {
+  if (e.target.id !== 'cerca') return;
+  S.cerca = e.target.value;
+  var pos = e.target.selectionStart;
+  render();
+  var c = $('#cerca'); c.focus(); c.setSelectionRange(pos, pos);
+});
+
+function csv(voci) {
+  var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""').replace(/\u001d/g, '<GS>') + '"'; };
+  return '﻿data;origine;formato;tipo;testo\r\n' + voci.map(function (e) {
+    return [new Date(e.ora).toISOString(), e.origine, e.formato, interpreta(e).titolo, e.testo].map(q).join(';');
+  }).join('\r\n');
+}
+function esportaCsv(voci, nome) {
+  var dati = btoa(unescape(encodeURIComponent(csv(voci))));
+  Nativo.condividiFile(nome, dati, 'text/csv').catch(function (e) { avviso(e.message); });
+}
+
+// ---------- clic ----------
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  var b = t.closest('[data-a]');
+  var p = $('#pagina');
+  if (t.closest('[data-voce]')) { apriVoce(t.closest('[data-voce]').dataset.voce); return; }
+  if (t.closest('[data-azione]')) { eseguiAzione(p._r.azioni[+t.closest('[data-azione]').dataset.azione]); return; }
+  if (t.closest('[data-web]')) { Nativo.apri('https://www.google.com/search?q=' + encodeURIComponent(t.closest('[data-web]').dataset.web)); return; }
+  if (t.closest('[data-modello]')) { S.crea.modello = t.closest('[data-modello]').dataset.modello; salva('imago.crea', S.crea); render(); return; }
+  if (t.closest('[data-simbolo]')) { S.crea.simbolo[S.crea.modello] = t.closest('[data-simbolo]').dataset.simbolo; salva('imago.crea', S.crea); render(); return; }
+  if (t.closest('[data-colore]')) { S.crea.stile.colore = t.closest('[data-colore]').dataset.colore; salva('imago.crea', S.crea); render(); return; }
+  if (t.closest('[data-sfondo]')) { S.crea.stile.sfondo = t.closest('[data-sfondo]').dataset.sfondo; salva('imago.crea', S.crea); render(); return; }
+  if (t.closest('[data-ec]')) { S.crea.stile.ec = t.closest('[data-ec]').dataset.ec; salva('imago.crea', S.crea); render(); return; }
+  if (t.closest('[data-si]')) {
+    var k = t.closest('[data-si]').dataset.si, m = S.crea.modello;
+    S.crea.dati[m] = S.crea.dati[m] || {};
+    S.crea.dati[m][k] = !S.crea.dati[m][k];
+    salva('imago.crea', S.crea); render(); return;
+  }
+  if (t.closest('[data-scelta]')) {
+    var sc = t.closest('[data-scelta]'), mm = S.crea.modello;
+    S.crea.dati[mm] = S.crea.dati[mm] || {};
+    S.crea.dati[mm][sc.dataset.scelta] = sc.dataset.v;
+    salva('imago.crea', S.crea); render(); return;
+  }
+  if (t.closest('[data-filtro]')) { S.filtro = t.closest('[data-filtro]').dataset.filtro; render(); return; }
+  if (t.closest('[data-rec-tipo]')) { var rt = t.closest('[data-rec-tipo]').dataset.recTipo.split(':'); bozzaNfc[+rt[0]] = { tipo: rt[1], valore: '' }; ridisegnaEditor(); return; }
+  if (t.closest('[data-rec-togli]')) { bozzaNfc.splice(+t.closest('[data-rec-togli]').dataset.recTogli, 1); ridisegnaEditor(); return; }
+  if (t.closest('[data-rec]')) {
+    var rec = S.nfc.tag.record[+t.closest('[data-rec]').dataset.rec];
+    var testo = rec.tipo === 'wifi' ? 'WIFI:T:' + (rec.protezione === 'nopass' ? 'nopass' : 'WPA') + ';S:' + rec.ssid + ';P:' + rec.password + ';;' : (rec.valore || '');
+    if (testo) { var e2 = aggiungiLetto({ formato: 'NFC', testo: testo }); apriVoce(e2.id); }
+    return;
+  }
+  if (!b) return;
+  switch (b.dataset.a) {
+    case 'indietro': indietro(); break;
+    case 'scansiona': scansiona(false); break;
+    case 'serie': scansiona(true); break;
+    case 'immagine': daImmagine(); break;
+    case 'tutti': S.filtro = 'letti'; cambiaScheda('storia'); break;
+    case 'impostazioni': impostazioni(); break;
+    case 'preferito': {
+      var e = p._voce; e.preferito = !e.preferito; salvaStoria();
+      b.classList.toggle('on', e.preferito); b.innerHTML = I(e.preferito ? 'stella-piena' : 'stella');
+      break;
+    }
+    case 'menu-voce': menuVoce(p._voce); break;
+    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { avviso('Copiato'); }); break;
+    case 'condividi-voce': Nativo.condividiTesto(p._voce.testo).catch(function () { }); break;
+    case 'modifica-voce': creaDaVoce(p._voce); break;
+    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { avviso('Copiati'); }); break;
+    case 'csv-serie': esportaCsv(p._voci, 'imago-serie.csv'); break;
+    case 'formato': S.crea.formato = S.crea.formato === 'svg' ? 'png' : 'svg'; salva('imago.crea', S.crea); b.textContent = S.crea.formato.toUpperCase(); break;
+    case 'salva-codice': {
+      var fc = fileCodice(true);
+      if (!fc) { avviso('Compila i campi'); break; }
+      Nativo.salvaFile(fc.nome, fc.dati, fc.mime).then(function (r) {
+        aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
+        avviso('Salvato in ' + (r && r.percorso ? r.percorso.replace(/\/[^/]*$/, '') : 'Download'));
+      }, function (e) {
+        if (e && e.code === 'vecchio') return Nativo.condividiFile(fc.nome, fc.dati, fc.mime);
+        avviso((e && e.message) || 'Salvataggio non riuscito');
+      });
+      break;
+    }
+    case 'condividi-codice': {
+      var f2 = fileCodice(true);
+      if (!f2) { avviso('Compila i campi'); break; }
+      aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
+      Nativo.condividiFile(f2.nome, f2.dati, f2.mime).catch(function (e) { avviso(e.message); });
+      break;
+    }
+    case 'nfc-attiva': Nativo.nfcImpostazioni(); break;
+    case 'nfc-finto': Nativo.simulaTag(); break;
+    case 'nfc-nuovo': S.nfc.tag = null; render(); break;
+    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso('UID copiato'); }); break;
+    case 'nfc-scrivi': bozzaNfc = []; editorNfc(); break;
+    case 'nfc-ha': {
+      var tid = uuid();
+      bozzaNfc = [{ tipo: 'uri', valore: 'https://www.home-assistant.io/tag/' + tid }];
+      editorNfc(bozzaNfc);
+      break;
+    }
+    case 'nfc-copia': copiaTag(); break;
+    case 'nfc-cancella':
+      conferma('Cancellare il tag?', null, 'Cancella', true).then(function (ok) {
+        if (ok) attesaNfc('Avvicina il tag da cancellare', Nativo.nfcScrivi([]), 'Tag cancellato');
+      });
+      break;
+    case 'nfc-blocca':
+      conferma('Bloccare il tag?', 'Il blocco è definitivo: il tag non si potrà più scrivere né cancellare.', 'Continua', true).then(function (ok) {
+        if (!ok) return;
+        return conferma('Confermi il blocco definitivo?', null, 'Blocca', true);
+      }).then(function (ok) {
+        if (ok) attesaNfc('Avvicina il tag da bloccare', Nativo.nfcBlocca(), 'Tag bloccato');
+      });
+      break;
+    case 'nfc-annulla': chiudiFoglio(); break;
+    case 'rec-aggiungi': bozzaNfc.push({ tipo: 'uri', valore: '' }); ridisegnaEditor(); break;
+    case 'rec-scrivi': {
+      var recs = recordDaBozza();
+      var vuoto = recs.some(function (r) { return (r.tipo === 'wifi' ? !r.ssid : r.tipo !== 'grezzo' && r.tipo !== 'contatto' && !r.valore); });
+      if (vuoto) { avviso('Compila i record'); break; }
+      if (S.scheda !== 'nfc') cambiaScheda('nfc');
+      avviaNfc();
+      attesaNfc('Avvicina il tag', Nativo.nfcScrivi(recs), 'Tag scritto');
+      break;
+    }
+    case 'menu-storia':
+      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + 'Esporta CSV</button><button data-m="svuota" class="pericolo">' + I('cestino') + 'Svuota la cronologia</button></div>', function (f) {
+        f.onclick = function (ev2) {
+          var mb = ev2.target.closest('[data-m]');
+          if (!mb) return;
+          chiudiFoglio();
+          if (mb.dataset.m === 'csv') esportaCsv(S.storia, 'imago-cronologia.csv');
+          if (mb.dataset.m === 'svuota') setTimeout(function () {
+            conferma('Svuotare la cronologia?', null, 'Svuota', true).then(function (ok) {
+              if (!ok) return;
+              S.storia = S.storia.filter(function (x) { return x.preferito; });
+              salvaStoria(); render(); avviso('Fatto · preferiti tenuti');
+            });
+          }, 300);
+        };
+      });
+      break;
+  }
+});
+
+function impostazioni() {
+  apriFoglio('<h3>Impostazioni</h3>' +
+    '<div class="si"><span>Scanner all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Scanner all\'avvio"></button></div>' +
+    '<div class="si" style="color:var(--ink2)"><span>Versione</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
+    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + 'Codice sorgente</button></div>' +
+    '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">QR Code è un marchio registrato di DENSO WAVE INCORPORATED.</p>', function (f) {
+      f.onclick = function (ev) {
+        var i = ev.target.closest('[data-imp]');
+        if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); }
+        var u = ev.target.closest('[data-url]');
+        if (u) Nativo.apri(u.dataset.url);
+      };
+    });
+}
+
+// ---------- avvio ----------
+render();
+if (Nativo.nativo && S.imp.scannerAvvio) setTimeout(function () { scansiona(false); }, 250);
