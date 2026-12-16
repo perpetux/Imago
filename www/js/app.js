@@ -820,7 +820,7 @@ function impostazioni() {
   apriFoglio('<h3>Impostazioni</h3>' +
     '<div class="si"><span>Scanner all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Scanner all\'avvio"></button></div>' +
     '<div class="si" style="color:var(--ink2)"><span>Versione</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
-    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + 'Codice sorgente</button></div>' +
+    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + 'Codice sorgente · GPL-3.0</button></div>' +
     '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">QR Code è un marchio registrato di DENSO WAVE INCORPORATED.</p>', function (f) {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');

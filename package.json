@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Imago: QR, barcode e NFC (app Android con Capacitor).",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-or-later",
   "dependencies": {
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",

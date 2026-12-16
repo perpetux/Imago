@@ -1,6 +1,6 @@
 # Imago
 
-QR code, barcode and NFC for Android: read, create, write. Free, no ads, works offline, collects no data.
+QR code, barcode and NFC for Android: read, create, write. Free and open source (GPL-3.0), no ads, works offline, collects no data.
 
 ![Mockup](design/mockup/d-carminio.png)
 
@@ -26,6 +26,6 @@ built by GitHub Actions (`.github/workflows/android.yml`). Logic tests: open `pr
 
 ## License
 
-All rights reserved, see [LICENSE](LICENSE). bwip-js (`www/vendor/`) is MIT, see its license file.
+[GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) for Google ML Kit. bwip-js (`www/vendor/`) is MIT, see its license file.
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.
