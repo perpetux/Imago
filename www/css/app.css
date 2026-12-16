@@ -162,3 +162,42 @@ select.input { appearance: none; -webkit-appearance: none; }
 #avviso-breve { position: fixed; left: 50%; bottom: calc(86px + var(--bot)); transform: translate(-50%, 20px); background: var(--ink); color: var(--carta); font-weight: 700; padding: 10px 16px; border-radius: 14px; opacity: 0; transition: opacity .2s, transform .2s; z-index: 30; pointer-events: none; max-width: 90vw; text-align: center; }
 #avviso-breve.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #pagina, #foglio, #velo, #avviso-breve { transition: none; } }
+
+/* scheda prodotto (Open Food Facts) */
+.prod { margin-top: 10px; }
+.prod-testa { display: flex; gap: 14px; align-items: center; background: var(--bianco); border-radius: 20px; padding: 12px; }
+.prod-testa img, .prod-noimg { width: 76px; height: 76px; border-radius: 14px; object-fit: contain; background: #fff; flex: none; display: grid; place-items: center; color: var(--ink3); }
+.prod-testa b { display: block; font-size: 18px; letter-spacing: -.01em; }
+.prod-testa small { color: var(--ink2); font-weight: 600; }
+.avviso.forte { background: var(--acc); color: #fff; font-size: 15px; }
+.val { display: flex; gap: 16px; align-items: center; background: var(--bianco); border-radius: 20px; padding: 14px; margin-top: 10px; }
+.val-cerchio { width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-items: center; align-content: center;
+  background: radial-gradient(var(--bianco) 58%, transparent 59%), conic-gradient(var(--c) calc(var(--p) * 1%), var(--linea) 0); }
+.val-cerchio b { font-size: 28px; line-height: 1; letter-spacing: -.03em; }
+.val-cerchio small { font-size: 11px; font-weight: 700; color: var(--ink3); }
+.val-t b { display: block; font-size: 20px; letter-spacing: -.01em; }
+.val-t small { display: block; color: var(--ink2); font-weight: 600; font-size: 12.5px; margin-top: 2px; }
+.val-t em { display: block; font-style: normal; color: var(--ink3); font-weight: 700; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.bdg-riga { display: flex; gap: 8px; margin-top: 10px; }
+.bdg { flex: 1; background: var(--bianco); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.bdg > span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); }
+.bdg small { font-size: 11px; font-weight: 700; color: var(--ink2); text-align: center; }
+.lettere { display: flex; }
+.lettere i { width: 16px; height: 24px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12px; color: #fff; opacity: .35; }
+.lettere i:first-child { border-radius: 6px 0 0 6px; } .lettere i:last-child { border-radius: 0 6px 6px 0; }
+.lettere i.on { opacity: 1; width: 26px; height: 32px; font-size: 17px; border-radius: 8px; margin: -4px -2px; position: relative; box-shadow: 0 0 0 2px var(--bianco); }
+.nova { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 17px; }
+.nova.n1 { background: #038141; } .nova.n2 { background: #85BB2F; } .nova.n3 { background: #EE8100; } .nova.n4 { background: #E63E11; }
+.nut { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.nut:last-child { border: 0; }
+.nut span { flex: 1; font-weight: 600; font-size: 14px; min-width: 0; }
+.nut.sub span { padding-left: 14px; color: var(--ink2); }
+.nut em { font-style: normal; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.nut b { min-width: 70px; text-align: right; font-size: 14.5px; }
+.chip.all { background: var(--acc); color: #fff; }
+.chip.tr { background: none; box-shadow: inset 0 0 0 1.5px var(--linea); }
+.prod-fonte { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; color: var(--ink3); font-weight: 700; font-size: 12.5px; }
+.prod-fonte .btn { height: 38px; }
+.carica { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--linea); border-top-color: var(--acc); animation: gira .8s linear infinite; flex: none; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.grezzo.ingr { word-break: normal; overflow-wrap: anywhere; color: var(--ink); font-size: 14px; line-height: 1.45; }

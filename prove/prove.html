@@ -2,6 +2,9 @@
 <script src="../www/vendor/bwip-js-min.js"></script>
 <script src="../www/js/interpreta.js"></script>
 <script src="../www/js/crea.js"></script>
+<script src="../www/vendor/off-dati.js"></script>
+<script>var VERSIONE = "prova"; function I() { return ""; }</script>
+<script src="../www/js/prodotto.js"></script>
 <pre id="esito"></pre>
 <script>
 var ok = 0, ko = [];
@@ -54,6 +57,14 @@ prova('crea gs1', function () { var t = testoModello('gs1', { gtin: '80012345678
 prova('crea gs1 da EAN-13 completo', function () { var t = testoModello('gs1', { gtin: '8001234567897' }).testo; return t === '(01)08001234567897' || t; });
 prova('crea contatto', function () { var t = testoModello('contatto', { nome: 'Utente', cognome: 'B', telefono: '123' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[0].valore === 'Utente B' || t; });
 prova('crea evento', function () { var t = testoModello('evento', { titolo: 'R', inizio: '2027-01-15T09:30' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[1].valore === '15 gen 2027 09:30' || t; });
+// valutazione dei prodotti (60% Nutri-Score, 30% additivi, 10% bio; rischio alto = massimo 49)
+prova('valuta: Nutri-Score E, additivo senza rischio', function () { var v = valutaProdotto({ nutriscore_grade: 'e', additives_tags: ['en:e322'], labels_tags: [] }); return v.v === 30 || v; });
+prova('valuta: A bio senza additivi', function () { var v = valutaProdotto({ nutriscore_grade: 'a', additives_tags: [], labels_tags: ['en:organic', 'en:eu-organic'] }); return v.v === 100 || v; });
+prova('valuta: additivo a rischio alto limita a 49', function () { var v = valutaProdotto({ nutriscore_grade: 'a', additives_tags: ['en:e250'], labels_tags: [] }); return v.v === 49 && v.alto === 1 || v; });
+prova('valuta: senza Nutri-Score nessuna valutazione', function () { return valutaProdotto({ nutriscore_grade: 'unknown' }) === null; });
+prova('additivi: nomi in italiano', function () { return OFF_ADD.e250.n === 'Nitrito di sodio' && OFF_ADD.e250.r === 2; });
+prova('allergeni: nomi', function () { return nomeAllergene('en:gluten') === 'Glutine' || nomeAllergene('en:gluten'); });
+prova('scheda: allergene scelto in evidenza', function () { var x = htmlProdotto({ p: { product_name: 'A', allergens_tags: ['en:milk'], nutriscore_grade: 'c' }, tipo: 'cibo', fonte: 'Open Food Facts', sito: 'https://x', codice: '1' }, ['en:milk']); return /Contiene latte/.test(x) || x; });
 // bwip
 var c = document.createElement('canvas');
 [['qrcode', 'https://example.org'], ['datamatrix', 'abc'], ['azteccode', 'abc'], ['pdf417', 'abc'], ['ean13', '800123456789'], ['ean8', '9638507'], ['upca', '01234567890'],

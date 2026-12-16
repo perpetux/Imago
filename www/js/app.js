@@ -38,7 +38,7 @@ function testoConGs(t) { return h(t).replace(/\u001d/g, '<span class="gs">GS</sp
 var S = {
   scheda: 'scan',
   storia: carica('imago.storia', []),
-  imp: Object.assign({ scannerAvvio: true, serie: false }, carica('imago.imp', {})),
+  imp: Object.assign({ scannerAvvio: true, serie: false, prodottiAuto: true, allergeni: [] }, carica('imago.imp', {})),
   crea: Object.assign({ modello: 'link', dati: {}, simbolo: {}, stile: { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, formato: 'png' }, carica('imago.crea', {})),
   filtro: 'tutti', cerca: '',
   nfc: { stato: null, tag: null, attesa: null }
@@ -162,6 +162,7 @@ function rigaStoria(e) {
     (e.preferito ? '<span class="stella">' + I('stella-piena') + '</span>' : '') + '</button>';
 }
 function titoloVoce(e, r) {
+  if (e.off && e.off.p) return e.off.p.product_name_it || e.off.p.product_name || e.testo;
   if (r.tipo === 'link') return r.host || e.testo;
   if (r.tipo === 'gs1') {
     var lotto = r.campi.filter(function (c) { return c.ai === '10'; })[0], gt = r.campi.filter(function (c) { return c.ai === '01'; })[0];
@@ -238,6 +239,7 @@ function apriVoce(idv) {
     return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">Scaduto</span>' : '') + '</b></div>';
   }).join('') + '</div>' : '';
   var avvisi = r.avvisi.map(function (a) { return '<div class="avviso">' + I('avviso') + '<span>' + h(a) + '</span></div>'; }).join('');
+  var prod = r.azioni.filter(function (a) { return a.id === 'cercaProdotto'; })[0];
   var azioni = r.azioni.map(function (a, i) {
     return '<button class="btn ' + (i === 0 ? 'acc' : '') + '" data-azione="' + i + '">' + h(a.nome) + '</button>';
   }).join('');
@@ -245,13 +247,18 @@ function apriVoce(idv) {
     '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-label="Preferito">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
     '<button class="tb" data-a="menu-voce" aria-label="Altro">' + I('altro') + '</button></div>' +
     '<div class="tipo"><div class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</div><div><b>' + h(r.titolo) + '</b><small>' + h(e.formato + ' · ' + quando(e.ora)) + '</small></div></div>' +
-    avvisi + campi +
+    avvisi + (prod ? '<div id="esito-ricerca"></div>' : '') + campi +
     '<div class="etichetta">Testo ' + (e.origine === 'creato' ? 'codificato' : 'letto') + '</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
-    '<div id="esito-ricerca"></div>' +
+    (prod ? '' : '<div id="esito-ricerca"></div>') +
     '<div class="azioni">' + azioni + '<button class="btn pri" data-a="copia-voce">' + I('copia') + 'Copia</button>' +
     '<button class="btn solo" data-a="condividi-voce" aria-label="Condividi">' + I('condividi') + '</button>' +
     (e.origine === 'creato' ? '<button class="btn" data-a="modifica-voce">' + I('scrivi') + 'Modifica</button>' : '') + '</div>',
-    function (p) { p._voce = e; p._r = r; });
+    function (p) {
+      p._voce = e; p._r = r;
+      // prodotto: scheda di Open Food Facts già salvata, oppure cercata subito (si può spegnere nelle impostazioni)
+      if (prod && e.off) mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
+      else if (prod && S.imp.prodottiAuto) cercaProdotto(prod.dati, e);
+    });
 }
 
 function eseguiAzione(a) {
@@ -262,23 +269,24 @@ function eseguiAzione(a) {
     case 'wifi': Nativo.wifi(d).catch(function (e) { avviso(e.message); }); break;
     case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(e.message); }); break;
     case 'evento': Nativo.evento(d).catch(function (e) { avviso(e.message); }); break;
-    case 'cercaProdotto': cercaProdotto(d); break;
+    case 'cercaProdotto': cercaProdotto(d, $('#pagina')._voce); break;
     case 'cercaLibro': cercaLibro(d); break;
   }
 }
 
 function mostraEsito(html) { var x = $('#esito-ricerca'); if (x) x.innerHTML = html; }
-function cercaProdotto(codice) {
-  mostraEsito('<div class="scheda-prodotto"><div><small>Ricerca su Open Food Facts…</small></div></div>');
-  fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(codice) + '.json?fields=product_name,product_name_it,brands,quantity,image_front_small_url')
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      var p = j && j.status === 1 && j.product;
-      if (!p) return mostraEsito('<div class="scheda-prodotto"><div><b>Non trovato</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Web</button></div>');
-      mostraEsito('<div class="scheda-prodotto">' + (p.image_front_small_url ? '<img src="' + h(p.image_front_small_url) + '" alt="">' : '') +
-        '<div><b>' + h(p.product_name_it || p.product_name || 'Senza nome') + '</b><small>' + h([p.brands, p.quantity].filter(Boolean).join(' · ')) + '</small><br><small>Open Food Facts</small></div></div>');
-    })
-    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione</span></div>'); });
+function cercaProdotto(codice, e) {
+  mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>Open Food Facts…</small></div></div>');
+  cercaOff(codice).then(function (x) {
+    if ($('#pagina')._voce !== e) return;
+    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>Prodotto non trovato</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Web</button></div>');
+    if (e) { e.off = x; salvaStoria(); }
+    mostraEsito(htmlProdotto(x, S.imp.allergeni));
+  }, function () {
+    if ($('#pagina')._voce !== e) return;
+    if (e && e.off) mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
+    else mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione</span></div>');
+  });
 }
 function cercaLibro(isbn) {
   mostraEsito('<div class="scheda-prodotto"><div><small>Ricerca su Open Library…</small></div></div>');
@@ -721,6 +729,7 @@ document.addEventListener('click', function (ev) {
     if (testo) { var e2 = aggiungiLetto({ formato: 'NFC', testo: testo }); apriVoce(e2.id); }
     return;
   }
+  if (t.closest('#pagina [data-url]')) { Nativo.apri(t.closest('[data-url]').dataset.url); return; }
   if (!b) return;
   switch (b.dataset.a) {
     case 'indietro': indietro(); break;
@@ -819,12 +828,22 @@ document.addEventListener('click', function (ev) {
 function impostazioni() {
   apriFoglio('<h3>Impostazioni</h3>' +
     '<div class="si"><span>Scanner all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Scanner all\'avvio"></button></div>' +
+    '<div class="si"><span>Cerca i prodotti</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="Cerca i prodotti"></button></div>' +
+    '<div class="etichetta">I miei allergeni</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
+      return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
+    }).join('') + '</div>' +
     '<div class="si" style="color:var(--ink2)"><span>Versione</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
     '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + 'Codice sorgente · GPL-3.0</button></div>' +
     '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">QR Code è un marchio registrato di DENSO WAVE INCORPORATED.</p>', function (f) {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');
         if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); }
+        var al = ev.target.closest('[data-allergene]');
+        if (al) {
+          var k = S.imp.allergeni.indexOf(al.dataset.allergene);
+          if (k >= 0) S.imp.allergeni.splice(k, 1); else S.imp.allergeni.push(al.dataset.allergene);
+          salva('imago.imp', S.imp); al.classList.toggle('on', k < 0);
+        }
         var u = ev.target.closest('[data-url]');
         if (u) Nativo.apri(u.dataset.url);
       };

@@ -10,7 +10,9 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
   frame, torch, zoom, scan from an image.
 - **Understands the content**: links (real domain, warnings for look-alike domains and shorteners), Wi-Fi (connect),
   contacts, events, SEPA transfers, pagoPA notices, location, phone, SMS, email, **GS1** (GTIN, batch, expiry, serial,
-  quantity, weights; GS1 Digital Link), products and books on request (Open Food Facts, Open Library).
+  quantity, weights; GS1 Digital Link), books (Open Library).
+- **Product sheet** from Open Food Facts (and Open Beauty / Pet Food / Products Facts): score out of 100, Nutri-Score,
+  NOVA, Green-Score, nutrition facts with levels, additives with EFSA risk, allergens (your own highlighted), ingredients.
 - **Create**: link, text, Wi-Fi, contact, event, SEPA transfer, GS1, any barcode. Every code is read back to check it
   scans. Colours, background, error correction; PNG or SVG.
 - **NFC**: chip type (NTAG213/215/216, Ultralight, MIFARE Classic, ISO 15693…), UID, memory, records. Write links,
@@ -27,5 +29,7 @@ built by GitHub Actions (`.github/workflows/android.yml`). Logic tests: open `pr
 ## License
 
 [GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) for Google ML Kit. bwip-js (`www/vendor/`) is MIT, see its license file.
+
+Product data © Open Food Facts contributors, [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.
