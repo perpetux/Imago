@@ -194,13 +194,35 @@ function controllaLink(url) {
   try {
     var u = new URL(url);
     host = u.hostname;
-    if (/(^|\.)xn--/.test(host)) avvisi.push('Il dominio usa caratteri speciali (punycode): potrebbe imitare un altro sito');
-    if (u.protocol === 'http:') avvisi.push('Connessione non cifrata (http)');
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) avvisi.push('Indirizzo IP al posto del nome del sito');
-    if (u.username || u.password) avvisi.push('Il link contiene un nome utente: il sito vero è quello dopo la @');
-    if (/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|ow\.ly|cutt\.ly|rb\.gy|buff\.ly|shorturl\.at|t\.ly|s\.id)$/i.test(host)) avvisi.push('Link accorciato: la destinazione vera non è visibile');
+    if (/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*\\/i.test(url)) avvisi.push('Il dominio termina in anticipo con una barra rovesciata. Il dominio reale è: ' + host);
+    if (/(^|\.)xn--/.test(host)) avvisi.push('Il dominio contiene caratteri internazionali che possono imitare un altro dominio');
+    if (u.protocol === 'http:') avvisi.push('La connessione non è cifrata');
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) avvisi.push('Il collegamento punta a un indirizzo IP invece che a un dominio');
+    if (u.username || u.password) avvisi.push('La parte prima della @ non è il dominio. Il dominio reale è: ' + host);
+    if (/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|ow\.ly|cutt\.ly|rb\.gy|buff\.ly|shorturl\.at|t\.ly|s\.id)$/i.test(host)) avvisi.push('Un servizio di URL brevi nasconde la destinazione reale');
   } catch (e) { }
   return { host: host, avvisi: avvisi };
+}
+
+/* Code 32 (Ministero della Salute): 6 caratteri Code 39 in base 32 (senza A, E, I, O) = 9 cifre, l'ultima di controllo */
+var CIFRE32 = '0123456789BCDFGHJKLMNPQRSTUVWXYZ';
+function codice32(t) {
+  var s = String(t || '').toUpperCase().replace(/^A(?=\d{9}$)/, '');
+  if (/^\d{9}$/.test(s)) return controlloCode32(s) ? s : null;     // già in chiaro
+  if (!/^[0-9B-DF-HJ-NP-Z]{6}$/.test(s)) return null;
+  var n = 0;
+  for (var i = 0; i < 6; i++) n = n * 32 + CIFRE32.indexOf(s[i]);
+  var d = String(n).padStart(9, '0');
+  return d.length === 9 ? d : null;
+}
+function controlloCode32(d) {
+  var tot = 0;
+  for (var i = 0; i < 8; i++) {
+    var c = +d[i];
+    if (i % 2 === 1) { c *= 2; if (c > 9) c -= 9; }
+    tot += c;
+  }
+  return tot % 10 === +d[8];
 }
 
 function controllaIban(iban) {
@@ -231,8 +253,21 @@ function interpreta(codice) {
     r.titolo = isbn ? 'Libro (ISBN)' : 'Prodotto';
     r.campi.push({ nome: isbn ? 'ISBN' : f, valore: tl, mono: true });
     if (!controllaGtin(tl)) r.avvisi.push('Cifra di controllo non valida');
-    r.azioni.push({ id: isbn ? 'cercaLibro' : 'cercaProdotto', nome: isbn ? 'Libro' : 'Prodotto', dati: tl });
+    r.azioni.push({ id: isbn ? 'cercaLibro' : 'cercaProdotto', nome: isbn ? 'Cerca libro' : 'Cerca prodotto', dati: tl });
     return r;
+  }
+
+  // Code 32: codice farmaceutico italiano (AIC), stampato come Code 39 di 6 caratteri in base 32
+  if (f === 'Code 39') {
+    var aic = codice32(tl);
+    if (aic) {
+      r.tipo = 'farmaco'; r.titolo = 'Farmaco (Code 32)';
+      r.campi.push({ nome: 'Codice AIC', valore: 'A' + aic, mono: true, evidenza: true });
+      if (!controlloCode32(aic)) r.avvisi.push('Cifra di controllo non valida');
+      r.azioni.push({ id: 'apri', nome: 'Cerca nel web', dati: 'https://www.google.com/search?q=' + encodeURIComponent('AIC ' + aic) });
+      r.azioni.push({ id: 'copia', nome: 'Copia codice AIC', dati: aic });
+      return r;
+    }
   }
 
   // GS1 (separatori GS, parentesi o Digital Link)
@@ -251,7 +286,7 @@ function interpreta(codice) {
     });
     if (g.resto) r.avvisi.push('Parte non riconosciuta: ' + g.resto);
     var gt = g.campi.filter(function (c) { return c.ai === '01'; })[0];
-    if (gt) r.azioni.push({ id: 'cercaProdotto', nome: 'Prodotto', dati: gt.valore.replace(/^0+(?=\d{8,13}$)/, '') });
+    if (gt) r.azioni.push({ id: 'cercaProdotto', nome: 'Cerca prodotto', dati: gt.valore.replace(/^0+(?=\d{8,13}$)/, '') });
     if (/^https?:/i.test(tl)) r.azioni.unshift({ id: 'apri', nome: 'Apri', dati: tl });
     return r;
   }
@@ -265,7 +300,7 @@ function interpreta(codice) {
     if (w.P) r.campi.push({ nome: 'Password', valore: w.P, mono: true });
     r.campi.push({ nome: 'Protezione', valore: prot === 'NOPASS' || !w.P ? 'Nessuna' : prot });
     if (/^true$/i.test(w.H || '')) r.campi.push({ nome: 'Rete nascosta', valore: 'Sì' });
-    r.azioni.push({ id: 'wifi', nome: 'Connetti', dati: { ssid: w.S || '', password: w.P || '', protezione: prot === 'NOPASS' ? 'nopass' : prot, nascosta: /^true$/i.test(w.H || '') } });
+    r.azioni.push({ id: 'wifi', nome: 'Connetti al Wi-Fi', dati: { ssid: w.S || '', password: w.P || '', protezione: prot === 'NOPASS' ? 'nopass' : prot, nascosta: /^true$/i.test(w.H || '') } });
     if (w.P) r.azioni.push({ id: 'copia', nome: 'Copia password', dati: w.P });
     return r;
   }
@@ -294,7 +329,7 @@ function interpreta(codice) {
     if (fin) r.campi.push({ nome: 'Fine', valore: dataOra(fin.ms, fin.giorno) });
     if (p1('LOCATION')) r.campi.push({ nome: 'Luogo', valore: p1('LOCATION') });
     if (p1('DESCRIPTION')) r.campi.push({ nome: 'Note', valore: p1('DESCRIPTION') });
-    r.azioni.push({ id: 'evento', nome: 'Calendario', dati: { titolo: p1('SUMMARY'), luogo: p1('LOCATION'), descrizione: p1('DESCRIPTION'), inizio: ini && ini.ms, fine: fin && fin.ms, tuttoIlGiorno: !!(ini && ini.giorno) } });
+    r.azioni.push({ id: 'evento', nome: 'Aggiungi al calendario', dati: { titolo: p1('SUMMARY'), luogo: p1('LOCATION'), descrizione: p1('DESCRIPTION'), inizio: ini && ini.ms, fine: fin && fin.ms, tuttoIlGiorno: !!(ini && ini.giorno) } });
     return r;
   }
 
@@ -331,7 +366,7 @@ function interpreta(codice) {
   if (geo) {
     r.tipo = 'posizione'; r.titolo = 'Posizione';
     r.campi.push({ nome: 'Coordinate', valore: geo[1] + ', ' + geo[2], mono: true });
-    r.azioni.push({ id: 'apri', nome: 'Mappa', dati: tl });
+    r.azioni.push({ id: 'apri', nome: 'Apri mappa', dati: tl });
     return r;
   }
 
@@ -347,7 +382,7 @@ function interpreta(codice) {
     r.tipo = 'sms'; r.titolo = 'SMS';
     r.campi.push({ nome: 'Numero', valore: sms[1], mono: true });
     if (sms[2]) r.campi.push({ nome: 'Testo', valore: decodeURIComponent(sms[2]) });
-    r.azioni.push({ id: 'apri', nome: 'Scrivi', dati: 'smsto:' + sms[1] + (sms[2] ? '?body=' + encodeURIComponent(decodeURIComponent(sms[2])) : '') });
+    r.azioni.push({ id: 'apri', nome: 'Invia SMS', dati: 'smsto:' + sms[1] + (sms[2] ? '?body=' + encodeURIComponent(decodeURIComponent(sms[2])) : '') });
     return r;
   }
   if (/^mailto:/i.test(tl) || su.indexOf('MATMSG:') === 0) {
@@ -363,7 +398,7 @@ function interpreta(codice) {
     r.campi.push({ nome: 'A', valore: to });
     if (sub) r.campi.push({ nome: 'Oggetto', valore: sub });
     if (body) r.campi.push({ nome: 'Testo', valore: body });
-    r.azioni.push({ id: 'apri', nome: 'Scrivi', dati: 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body) });
+    r.azioni.push({ id: 'apri', nome: 'Invia email', dati: 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body) });
     return r;
   }
 
@@ -400,9 +435,9 @@ function contatto(r, c) {
   if (c.email) r.campi.push({ nome: 'Email', valore: c.email });
   if (c.indirizzo) r.campi.push({ nome: 'Indirizzo', valore: c.indirizzo });
   if (c.note) r.campi.push({ nome: 'Note', valore: c.note });
-  r.azioni.push({ id: 'contatto', nome: 'Rubrica', dati: c });
+  r.azioni.push({ id: 'contatto', nome: 'Aggiungi ai contatti', dati: c });
   if (c.telefono) r.azioni.push({ id: 'apri', nome: 'Chiama', dati: 'tel:' + c.telefono.replace(/\s/g, '') });
   return r;
 }
 
-if (typeof module !== 'undefined') module.exports = { interpreta: interpreta, analizzaGs1: analizzaGs1, controllaIban: controllaIban, controllaGtin: controllaGtin, cifraControllo: cifraControllo, dataGs1: dataGs1, GS: GS };
+if (typeof module !== 'undefined') module.exports = { codice32: codice32, interpreta: interpreta, analizzaGs1: analizzaGs1, controllaIban: controllaIban, controllaGtin: controllaGtin, cifraControllo: cifraControllo, dataGs1: dataGs1, GS: GS };

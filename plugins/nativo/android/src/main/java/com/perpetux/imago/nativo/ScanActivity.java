@@ -178,7 +178,7 @@ public class ScanActivity extends ComponentActivity {
         conteggio.setTextColor(INK);
         conteggio.setTypeface(Typeface.DEFAULT_BOLD);
         conteggio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        conteggio.setText("In serie · 0");
+        conteggio.setText("Scansione continua · 0");
         ultimo = new TextView(this);
         ultimo.setTextColor(0xFF6F675C);
         ultimo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -295,7 +295,7 @@ public class ScanActivity extends ComponentActivity {
                 camera.getCameraInfo().getZoomState().observe(this, z -> aggiornaZoom(z.getZoomRatio()));
             } catch (Exception e) {
                 Intent dati = new Intent();
-                dati.putExtra("errore", "Fotocamera non disponibile: " + e.getMessage());
+                dati.putExtra("errore", "Impossibile accedere alla fotocamera: " + e.getMessage());
                 setResult(RESULT_CANCELED, dati);
                 finish();
             }
@@ -336,7 +336,7 @@ public class ScanActivity extends ComponentActivity {
         if (!nuovi) return;
         vibra();
         if (continuo) {
-            conteggio.setText("In serie · " + letti.size());
+            conteggio.setText("Scansione continua · " + letti.size());
         } else {
             concludi();
         }

@@ -76,7 +76,7 @@ public class ImagoPlugin extends Plugin {
     @PermissionCallback
     private void permessoCamera(PluginCall call) {
         if (getPermissionState("camera") == PermissionState.GRANTED) avviaScanner(call);
-        else call.reject("Permesso della fotocamera negato", "permesso");
+        else call.reject("Consenti l'uso della fotocamera per scansionare i codici", "permesso");
     }
 
     private void avviaScanner(PluginCall call) {
@@ -290,7 +290,7 @@ public class ImagoPlugin extends Plugin {
             getActivity().startActivity(i);
             call.resolve();
         } catch (Exception e) {
-            call.reject("Nessuna app può aprirlo");
+            call.reject("Nessuna app può aprire questo contenuto");
         }
     }
 
@@ -331,7 +331,7 @@ public class ImagoPlugin extends Plugin {
             getActivity().startActivity(i);
             call.resolve();
         } catch (ActivityNotFoundException e) {
-            call.reject("Nessuna app adatta sul telefono");
+            call.reject("Nessuna app adatta installata");
         }
     }
 

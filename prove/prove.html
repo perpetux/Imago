@@ -57,6 +57,15 @@ prova('crea gs1', function () { var t = testoModello('gs1', { gtin: '80012345678
 prova('crea gs1 da EAN-13 completo', function () { var t = testoModello('gs1', { gtin: '8001234567897' }).testo; return t === '(01)08001234567897' || t; });
 prova('crea contatto', function () { var t = testoModello('contatto', { nome: 'Utente', cognome: 'B', telefono: '123' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[0].valore === 'Utente B' || t; });
 prova('crea evento', function () { var t = testoModello('evento', { titolo: 'R', inizio: '2027-01-15T09:30' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[1].valore === '15 gen 2027 09:30' || t; });
+// Code 32: AIC 012345676 (controllo 6) = Code 39 "0C5XBW"? si calcola: 12345676 in base 32
+prova('code32 andata e ritorno', function () {
+  var n = 12345676, t = ''; while (n) { t = CIFRE32[n % 32] + t; n = Math.floor(n / 32); } t = t.padStart(6, '0');
+  var r = interpreta({ formato: 'Code 39', testo: t });
+  return r.tipo === 'farmaco' && r.campi[0].valore === 'A012345676' && !r.avvisi.length || [t, r];
+});
+prova('code32 controllo sbagliato', function () { return codice32('012345670') === null; });
+prova('code39 normale non è code32', function () { return interpreta({ formato: 'Code 39', testo: 'ABC-123' }).tipo === 'testo'; });
+prova('link con barra rovesciata', function () { var r = interpreta({ formato: 'QR', testo: 'https://example.org\\@example.net/' }); return r.avvisi.some(function (a) { return /barra rovesciata/.test(a); }) || r.avvisi; });
 // valutazione dei prodotti (60% Nutri-Score, 30% additivi, 10% bio; rischio alto = massimo 49)
 prova('valuta: Nutri-Score E, additivo senza rischio', function () { var v = valutaProdotto({ nutriscore_grade: 'e', additives_tags: ['en:e322'], labels_tags: [] }); return v.v === 30 || v; });
 prova('valuta: A bio senza additivi', function () { var v = valutaProdotto({ nutriscore_grade: 'a', additives_tags: [], labels_tags: ['en:organic', 'en:eu-organic'] }); return v.v === 100 || v; });
@@ -68,7 +77,7 @@ prova('scheda: allergene scelto in evidenza', function () { var x = htmlProdotto
 // bwip
 var c = document.createElement('canvas');
 [['qrcode', 'https://example.org'], ['datamatrix', 'abc'], ['azteccode', 'abc'], ['pdf417', 'abc'], ['ean13', '800123456789'], ['ean8', '9638507'], ['upca', '01234567890'],
- ['code128', 'ABC-123'], ['code39', 'ABC123'], ['itf14', '0800123456789'], ['rationalizedCodabar', 'A123B'], ['microqrcode', '12345'],
+ ['code128', 'ABC-123'], ['code39', 'ABC123'], ['itf14', '0800123456789'], ['code32', '012345676'], ['rationalizedCodabar', 'A123B'], ['microqrcode', '12345'],
  ['gs1datamatrix', '(01)08001234567897(17)270331(10)L1'], ['gs1qrcode', '(01)08001234567897(10)L1'], ['gs1-128', '(01)08001234567897(10)L1']].forEach(function (x) {
   prova('bwip ' + x[0], function () { disegna(c, x[0], x[1], { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, 2); return c.width > 10 || c.width; });
 });

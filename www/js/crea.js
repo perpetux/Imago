@@ -5,16 +5,16 @@ var MODELLI = [
   { id: 'link', nome: 'Link', campi: [{ k: 'url', nome: 'Indirizzo', tipo: 'url', segnaposto: 'https://example.org' }] },
   { id: 'testo', nome: 'Testo', campi: [{ k: 'testo', nome: 'Testo', tipo: 'area' }] },
   { id: 'wifi', nome: 'Wi-Fi', campi: [
-    { k: 'ssid', nome: 'Rete' }, { k: 'password', nome: 'Password' },
+    { k: 'ssid', nome: 'Nome della rete' }, { k: 'password', nome: 'Password' },
     { k: 'protezione', nome: 'Protezione', tipo: 'scelta', scelte: [['WPA', 'WPA/WPA2/WPA3'], ['WEP', 'WEP'], ['nopass', 'Nessuna']] },
     { k: 'nascosta', nome: 'Rete nascosta', tipo: 'si' }] },
   { id: 'contatto', nome: 'Contatto', campi: [
     { k: 'nome', nome: 'Nome' }, { k: 'cognome', nome: 'Cognome' }, { k: 'telefono', nome: 'Telefono', tipo: 'tel' },
     { k: 'email', nome: 'Email', tipo: 'email' }, { k: 'azienda', nome: 'Azienda' }, { k: 'ruolo', nome: 'Ruolo' },
-    { k: 'sito', nome: 'Sito', tipo: 'url' }] },
+    { k: 'sito', nome: 'Sito web', tipo: 'url' }] },
   { id: 'evento', nome: 'Evento', campi: [
     { k: 'titolo', nome: 'Titolo' }, { k: 'inizio', nome: 'Inizio', tipo: 'datetime-local' },
-    { k: 'fine', nome: 'Fine', tipo: 'datetime-local' }, { k: 'luogo', nome: 'Luogo' }, { k: 'note', nome: 'Note', tipo: 'area' }] },
+    { k: 'fine', nome: 'Fine', tipo: 'datetime-local' }, { k: 'luogo', nome: 'Luogo' }, { k: 'note', nome: 'Descrizione', tipo: 'area' }] },
   { id: 'bonifico', nome: 'Bonifico', campi: [
     { k: 'beneficiario', nome: 'Beneficiario' }, { k: 'iban', nome: 'IBAN', mono: true }, { k: 'importo', nome: 'Importo (€)', tipo: 'decimal' },
     { k: 'causale', nome: 'Causale' }, { k: 'bic', nome: 'BIC', mono: true }] },
@@ -28,7 +28,7 @@ var MODELLI = [
 // simboli per i contenuti (QR & co.) e per i codici a barre
 var SIMBOLI_2D = [['qrcode', 'QR'], ['datamatrix', 'DataMatrix'], ['azteccode', 'Aztec'], ['pdf417', 'PDF417']];
 var SIMBOLI_GS1 = [['gs1datamatrix', 'DataMatrix'], ['gs1qrcode', 'QR'], ['gs1-128', 'GS1-128']];
-var SIMBOLI_1D = [['ean13', 'EAN-13'], ['ean8', 'EAN-8'], ['upca', 'UPC-A'], ['code128', 'Code 128'], ['code39', 'Code 39'],
+var SIMBOLI_1D = [['ean13', 'EAN-13'], ['ean8', 'EAN-8'], ['upca', 'UPC-A'], ['code128', 'Code 128'], ['code39', 'Code 39'], ['code32', 'Code 32 (farmaci)'],
   ['itf14', 'ITF-14'], ['rationalizedCodabar', 'Codabar'], ['qrcode', 'QR'], ['microqrcode', 'Micro QR'],
   ['datamatrix', 'DataMatrix'], ['azteccode', 'Aztec'], ['pdf417', 'PDF417']];
 var BIDIMENSIONALI = /qrcode|datamatrix|aztec|pdf417/i;
@@ -132,8 +132,8 @@ function messaggioBwip(m, simbolo) {
   if (/ean13|ean8|upca/.test(simbolo) && /length|digits|numeric/i.test(m)) return 'Servono solo cifre: 12 o 13 per EAN-13, 7 o 8 per EAN-8, 11 o 12 per UPC-A';
   if (/itf14/.test(simbolo)) return 'ITF-14: servono 13 o 14 cifre';
   if (/check digit|checksum/i.test(m)) return 'Cifra di controllo sbagliata';
-  if (/too long|exceeds|capacity|maximum/i.test(m)) return 'Testo troppo lungo per questo simbolo';
-  if (/invalid character|not valid|illegal|bad character/i.test(m)) return 'Carattere non ammesso da questo simbolo';
+  if (/too long|exceeds|capacity|maximum/i.test(m)) return 'Testo troppo lungo per questo formato';
+  if (/invalid character|not valid|illegal|bad character/i.test(m)) return 'Carattere non ammesso in questo formato';
   return m.replace(/^bwipp\.\w+#\d+:\s*/, '').replace(/^Error:\s*/, '');
 }
 

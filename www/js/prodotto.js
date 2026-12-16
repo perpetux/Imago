@@ -72,7 +72,7 @@ function htmlProdotto(x, allergeniMiei) {
   var miei = (allergeniMiei || []).filter(function (a) { return tutti.indexOf(a) >= 0; });
   var mieiTr = (allergeniMiei || []).filter(function (a) { return tracce.indexOf(a) >= 0 && tutti.indexOf(a) < 0; });
   if (miei.length) h += '<div class="avviso forte">' + I('avviso') + '<span>Contiene ' + h_(miei.map(nomeAllergene).join(', ').toLowerCase()) + '</span></div>';
-  if (mieiTr.length) h += '<div class="avviso">' + I('avviso') + '<span>Può contenere ' + h_(mieiTr.map(nomeAllergene).join(', ').toLowerCase()) + '</span></div>';
+  if (mieiTr.length) h += '<div class="avviso">' + I('avviso') + '<span>Può contenere tracce di ' + h_(mieiTr.map(nomeAllergene).join(', ').toLowerCase()) + '</span></div>';
 
   // valutazione
   var val = x.tipo === 'cibo' ? valutaProdotto(p) : null;
@@ -86,7 +86,7 @@ function htmlProdotto(x, allergeniMiei) {
   var ns = String(p.nutriscore_grade || '').toLowerCase(), eco = String(p.ecoscore_grade || '').toLowerCase(), nova = +p.nova_group || 0;
   var badge = '';
   if (COL_LIV[ns]) badge += '<div class="bdg"><span>Nutri-Score</span><div class="lettere">' + 'abcde'.split('').map(function (l) { return '<i' + (l === ns ? ' class="on"' : '') + ' style="background:' + COL_LIV[l] + '">' + l.toUpperCase() + '</i>'; }).join('') + '</div></div>';
-  if (nova) badge += '<div class="bdg"><span>NOVA</span><div class="nova n' + nova + '">' + nova + '</div><small>' + ['', 'Non trasformato', 'Ingrediente', 'Trasformato', 'Ultra-trasformato'][nova] + '</small></div>';
+  if (nova) badge += '<div class="bdg"><span>NOVA</span><div class="nova n' + nova + '">' + nova + '</div><small>' + ['', 'Non trasformato', 'Ingrediente culinario', 'Trasformato', 'Ultra-trasformato'][nova] + '</small></div>';
   if (COL_ECO[eco]) badge += '<div class="bdg"><span>Green-Score</span><div class="nova" style="background:' + COL_ECO[eco][1] + '">' + COL_ECO[eco][0] + '</div><small>Ambiente</small></div>';
   if (badge) h += '<div class="bdg-riga">' + badge + '</div>';
 
@@ -94,20 +94,20 @@ function htmlProdotto(x, allergeniMiei) {
   var n = p.nutriments || {}, lev = p.nutrient_levels || {};
   var righe = [['energy-kcal', 'Energia', 'kcal'], ['fat', 'Grassi', 'g', 'fat'], ['saturated-fat', 'di cui saturi', 'g', 'saturated-fat', 1],
     ['carbohydrates', 'Carboidrati', 'g'], ['sugars', 'di cui zuccheri', 'g', 'sugars', 1], ['fiber', 'Fibre', 'g'], ['proteins', 'Proteine', 'g'], ['salt', 'Sale', 'g', 'salt']];
-  var col = { low: COL_LIV.a, moderate: COL_LIV.d, high: COL_LIV.e }, testoLiv = { low: 'poco', moderate: 'medio', high: 'molto' };
+  var col = { low: COL_LIV.a, moderate: COL_LIV.d, high: COL_LIV.e }, testoLiv = { low: 'basso', moderate: 'moderato', high: 'elevato' };
   var tab = righe.filter(function (r) { return n[r[0] + '_100g'] != null; }).map(function (r) {
     var v = +n[r[0] + '_100g'], l = r[3] && lev[r[3]];
     var num = (r[2] === 'kcal' ? Math.round(v) : (Math.round(v * 10) / 10).toLocaleString('it-IT')) + ' ' + r[2];
     return '<div class="nut' + (r[4] ? ' sub' : '') + '"><span>' + h_(r[1]) + '</span>' + (l ? '<em style="color:' + col[l] + '">● ' + testoLiv[l] + '</em>' : '<em></em>') + '<b>' + num + '</b></div>';
   }).join('');
-  if (tab) h += '<div class="etichetta">Valori per 100 g</div><div class="campi nuts">' + tab + '</div>';
+  if (tab) h += '<div class="etichetta">Valori nutrizionali per 100 g</div><div class="campi nuts">' + tab + '</div>';
 
   // additivi
   var add = p.additives_tags || [];
   if (add.length) {
     h += '<div class="etichetta">Additivi · ' + add.length + '</div><div class="campi">' + add.map(function (t) {
       var c = codiceAdditivo(t), a = (window.OFF_ADD && OFF_ADD[c]) || {}, r = a.r;
-      var rt = r === 2 ? ['Rischio alto', COL_LIV.e] : r === 1 ? ['Rischio moderato', COL_LIV.d] : r === 0 ? ['Senza rischio noto', COL_LIV.a] : ['Non valutato', 'var(--ink3)'];
+      var rt = r === 2 ? ['Rischio elevato', COL_LIV.e] : r === 1 ? ['Rischio moderato', COL_LIV.d] : r === 0 ? ['Nessun rischio', COL_LIV.a] : ['Non valutato', 'var(--ink3)'];
       return '<div class="nut"><span><b class="mono" style="font-size:12.5px">' + h_(c.toUpperCase()) + '</b> ' + h_(a.n || '') + '</span><em style="color:' + rt[1] + '">● ' + rt[0] + '</em></div>';
     }).join('') + '</div>';
   } else if (p.additives_tags && x.tipo === 'cibo') h += '<div class="etichetta">Additivi · 0</div>';

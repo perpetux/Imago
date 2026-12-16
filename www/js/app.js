@@ -66,7 +66,7 @@ function nomeSimbolo(s) {
   return t ? (/^gs1/.test(s) ? 'GS1 ' + t[1] : t[1]) : s;
 }
 
-var ICONA_TIPO = { link: 'link', uri: 'link', wifi: 'wifi', contatto: 'persona', evento: 'calendario', bonifico: 'euro', pagopa: 'euro', posizione: 'pin', telefono: 'telefono', sms: 'sms', email: 'email', prodotto: 'carrello', libro: 'libro', gs1: 'dm', testo: 'testo' };
+var ICONA_TIPO = { link: 'link', uri: 'link', wifi: 'wifi', contatto: 'persona', evento: 'calendario', bonifico: 'euro', pagopa: 'euro', posizione: 'pin', telefono: 'telefono', sms: 'sms', email: 'email', prodotto: 'carrello', libro: 'libro', gs1: 'dm', farmaco: 'barre', testo: 'testo' };
 
 // ---------- navigazione ----------
 var pile = [];   // 'pagina' | 'foglio'
@@ -150,7 +150,7 @@ function vistaScan() {
   var recenti = S.storia.filter(function (e) { return e.origine === 'letto'; }).slice(0, 5);
   return '<div class="testa"><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="Impostazioni">' + I('impost') + '</button></div>' +
     '<button class="grande" data-a="scansiona"><span class="q">' + I('scan') + '</span><span><b>Scansiona</b><small>QR, barcode, DataMatrix, GS1</small></span></button>' +
-    '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + 'In serie</button><button class="btn" data-a="immagine">' + I('foto') + 'Da immagine</button></div>' +
+    '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + 'Scansione continua</button><button class="btn" data-a="immagine">' + I('foto') + 'Da immagine</button></div>' +
     (recenti.length ? '<div class="etichetta">Recenti<span class="sp"></span><button data-a="tutti">Tutti</button></div><div class="righe">' + recenti.map(rigaStoria).join('') + '</div>' : '');
 }
 
@@ -181,8 +181,8 @@ function scansiona(serie) {
     else apriSerie(voci);
     render();
   }, function (e) {
-    if (e && e.code === 'permesso') avviso('Serve il permesso della fotocamera');
-    else avviso((e && e.message) || 'Fotocamera non disponibile');
+    if (e && e.code === 'permesso') avviso('Consenti l\'uso della fotocamera per scansionare i codici');
+    else avviso((e && e.message) || 'Impossibile accedere alla fotocamera');
   });
 }
 
@@ -196,7 +196,7 @@ $('#file-immagine').addEventListener('change', function (ev) {
       return Nativo.scansionaImmagine(url);
     }).then(function (r) {
       var l = (r && r.codici) || [];
-      if (!l.length) { avviso('Nessun codice nell\'immagine'); return; }
+      if (!l.length) { avviso('Nessun codice a barre trovato'); return; }
       var voci = l.map(aggiungiLetto);
       if (voci.length === 1) apriVoce(voci[0].id); else apriSerie(voci);
       render();
@@ -235,7 +235,7 @@ function apriVoce(idv) {
   var e = voce(idv);
   if (!e) return;
   var r = interpreta(e);
-  var campi = r.campi.length ? '<div class="etichetta">Contenuto</div><div class="campi">' + r.campi.map(function (c) {
+  var campi = r.campi.length ? '<div class="etichetta">Dati</div><div class="campi">' + r.campi.map(function (c) {
     return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">Scaduto</span>' : '') + '</b></div>';
   }).join('') + '</div>' : '';
   var avvisi = r.avvisi.map(function (a) { return '<div class="avviso">' + I('avviso') + '<span>' + h(a) + '</span></div>'; }).join('');
@@ -248,7 +248,7 @@ function apriVoce(idv) {
     '<button class="tb" data-a="menu-voce" aria-label="Altro">' + I('altro') + '</button></div>' +
     '<div class="tipo"><div class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</div><div><b>' + h(r.titolo) + '</b><small>' + h(e.formato + ' · ' + quando(e.ora)) + '</small></div></div>' +
     avvisi + (prod ? '<div id="esito-ricerca"></div>' : '') + campi +
-    '<div class="etichetta">Testo ' + (e.origine === 'creato' ? 'codificato' : 'letto') + '</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
+    '<div class="etichetta">Contenuto</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
     (prod ? '' : '<div id="esito-ricerca"></div>') +
     '<div class="azioni">' + azioni + '<button class="btn pri" data-a="copia-voce">' + I('copia') + 'Copia</button>' +
     '<button class="btn solo" data-a="condividi-voce" aria-label="Condividi">' + I('condividi') + '</button>' +
@@ -265,7 +265,7 @@ function eseguiAzione(a) {
   var d = a.dati;
   switch (a.id) {
     case 'apri': Nativo.apri(d).catch(function (e) { avviso(e.message); }); break;
-    case 'copia': Nativo.copia(d).then(function () { avviso('Copiato'); }); break;
+    case 'copia': Nativo.copia(d).then(function () { avviso('Copiato negli appunti'); }); break;
     case 'wifi': Nativo.wifi(d).catch(function (e) { avviso(e.message); }); break;
     case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(e.message); }); break;
     case 'evento': Nativo.evento(d).catch(function (e) { avviso(e.message); }); break;
@@ -279,13 +279,13 @@ function cercaProdotto(codice, e) {
   mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>Open Food Facts…</small></div></div>');
   cercaOff(codice).then(function (x) {
     if ($('#pagina')._voce !== e) return;
-    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>Prodotto non trovato</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Web</button></div>');
+    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>Prodotto non trovato</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Cerca nel web</button></div>');
     if (e) { e.off = x; salvaStoria(); }
     mostraEsito(htmlProdotto(x, S.imp.allergeni));
   }, function () {
     if ($('#pagina')._voce !== e) return;
     if (e && e.off) mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
-    else mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione</span></div>');
+    else mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione a Internet</span></div>');
   });
 }
 function cercaLibro(isbn) {
@@ -294,19 +294,19 @@ function cercaLibro(isbn) {
     .then(function (r) { return r.json(); })
     .then(function (j) {
       var b = j && j['ISBN:' + isbn];
-      if (!b) return mostraEsito('<div class="scheda-prodotto"><div><b>Non trovato</b><small>Open Library</small></div><button class="btn" style="margin-left:auto" data-web="' + h(isbn) + '">Web</button></div>');
+      if (!b) return mostraEsito('<div class="scheda-prodotto"><div><b>Non trovato</b><small>Open Library</small></div><button class="btn" style="margin-left:auto" data-web="' + h(isbn) + '">Cerca nel web</button></div>');
       var aut = (b.authors || []).map(function (a) { return a.name; }).join(', ');
       mostraEsito('<div class="scheda-prodotto">' + (b.cover && b.cover.medium ? '<img src="' + h(b.cover.medium) + '" alt="">' : '') +
         '<div><b>' + h(b.title) + '</b><small>' + h([aut, b.publish_date].filter(Boolean).join(' · ')) + '</small><br><small>Open Library</small></div></div>');
     })
-    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione</span></div>'); });
+    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione a Internet</span></div>'); });
 }
 
 function menuVoce(e) {
   apriFoglio('<div class="menu-v">' +
     '<button data-m="testo">' + I('condividi') + 'Condividi il testo</button>' +
     '<button data-m="crea">' + I('crea') + 'Crea un codice uguale</button>' +
-    '<button data-m="elimina" class="pericolo">' + I('cestino') + 'Elimina</button></div>', function (f) {
+    '<button data-m="elimina" class="pericolo">' + I('cestino') + 'Rimuovi scansione</button></div>', function (f) {
       f.onclick = function (ev) {
         var b = ev.target.closest('[data-m]');
         if (!b) return;
@@ -317,7 +317,7 @@ function menuVoce(e) {
           S.storia = S.storia.filter(function (x) { return x.id !== e.id; });
           salvaStoria();
           indietro();
-          avviso('Eliminato');
+          avviso('Scansione rimossa');
         }, 300);
       };
     });
@@ -388,11 +388,11 @@ function vistaCrea() {
     var lab = (c.tipo === 'date' || c.tipo === 'datetime-local') ? '<label>' + h(c.nome) + '</label>' : '';
     return lab + '<input type="' + tipo + '"' + im + attr + ' value="' + h(v) + '" autocomplete="off" autocapitalize="' + (c.mono || c.tipo === 'url' || c.tipo === 'email' ? 'off' : 'sentences') + '">';
   }).join('');
-  var simboli = m.id === 'bonifico' ? '' : '<div class="etichetta">Simbolo</div><div class="chips piccole">' + simboliPer(m.id).map(function (s) {
+  var simboli = m.id === 'bonifico' ? '' : '<div class="etichetta">Formato</div><div class="chips piccole">' + simboliPer(m.id).map(function (s) {
     return '<button class="chip' + (s[0] === sim ? ' on' : '') + '" data-simbolo="' + s[0] + '">' + h(s[1]) + '</button>';
   }).join('') + '</div>';
-  var ec = /qrcode/.test(sim) && sim !== 'microqrcode' && sim !== 'rectangularmicroqrcode' ? '<div class="etichetta">Correzione</div><div class="chips piccole">' + [['L', '7%'], ['M', '15%'], ['Q', '25%'], ['H', '30%']].map(function (x) {
-    return '<button class="chip' + (st.ec === x[0] ? ' on' : '') + '" data-ec="' + x[0] + '">' + x[0] + ' · ' + x[1] + '</button>';
+  var ec = /qrcode/.test(sim) && sim !== 'microqrcode' && sim !== 'rectangularmicroqrcode' ? '<div class="etichetta">Livello correzione errori</div><div class="chips piccole">' + [['L', 'Basso ~7%'], ['M', 'Medio ~15%'], ['Q', 'Quartile ~25%'], ['H', 'Alto ~30%']].map(function (x) {
+    return '<button class="chip' + (st.ec === x[0] ? ' on' : '') + '" data-ec="' + x[0] + '">' + x[1] + '</button>';
   }).join('') + '</div>' : '';
   return '<div class="testa"><h1>Crea</h1></div>' +
     '<div class="chips">' + MODELLI.map(function (x) { return '<button class="chip' + (x.id === m.id ? ' on' : '') + '" data-modello="' + x.id + '">' + h(x.nome) + '</button>'; }).join('') + '</div>' +
@@ -504,8 +504,8 @@ function vistaNfc() {
   var n = S.nfc, st = n.stato;
   var testa = '<div class="testa"><h1>NFC</h1>' + (n.tag ? '<button class="tb" data-a="nfc-nuovo" aria-label="Leggi un altro tag">' + I('nfc') + '</button>' : '') + '</div>';
   if (!st) return testa + '<div class="vuoto">…</div>';
-  if (!st.presente) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>NFC non disponibile</b></div>';
-  if (!st.attivo) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>NFC spento</b><button class="btn acc" data-a="nfc-attiva">Attiva</button></div>';
+  if (!st.presente) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>Questo telefono non ha l\'NFC</b></div>';
+  if (!st.attivo) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>NFC disattivato</b><button class="btn acc" data-a="nfc-attiva">Attiva NFC</button></div>';
   if (!n.tag) return testa + '<div class="attesa"><div class="cerchi">' + I('nfc') + '</div><b>Avvicina un tag</b></div>' +
     '<div class="griglia"><button class="btn acc" data-a="nfc-scrivi">' + I('scrivi') + 'Scrivi</button><button class="btn" data-a="nfc-ha">' + I('casa') + 'Home Assistant</button></div>' +
     (st.finto ? '<div class="azioni"><button class="btn" data-a="nfc-finto">Tag di prova</button></div>' : '');
@@ -744,15 +744,15 @@ document.addEventListener('click', function (ev) {
       break;
     }
     case 'menu-voce': menuVoce(p._voce); break;
-    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { avviso('Copiato'); }); break;
+    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { avviso('Copiato negli appunti'); }); break;
     case 'condividi-voce': Nativo.condividiTesto(p._voce.testo).catch(function () { }); break;
     case 'modifica-voce': creaDaVoce(p._voce); break;
-    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { avviso('Copiati'); }); break;
+    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { avviso('Copiati negli appunti'); }); break;
     case 'csv-serie': esportaCsv(p._voci, 'imago-serie.csv'); break;
     case 'formato': S.crea.formato = S.crea.formato === 'svg' ? 'png' : 'svg'; salva('imago.crea', S.crea); b.textContent = S.crea.formato.toUpperCase(); break;
     case 'salva-codice': {
       var fc = fileCodice(true);
-      if (!fc) { avviso('Compila i campi'); break; }
+      if (!fc) { avviso('Contenuto mancante'); break; }
       Nativo.salvaFile(fc.nome, fc.dati, fc.mime).then(function (r) {
         aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
         avviso('Salvato in ' + (r && r.percorso ? r.percorso.replace(/\/[^/]*$/, '') : 'Download'));
@@ -764,7 +764,7 @@ document.addEventListener('click', function (ev) {
     }
     case 'condividi-codice': {
       var f2 = fileCodice(true);
-      if (!f2) { avviso('Compila i campi'); break; }
+      if (!f2) { avviso('Contenuto mancante'); break; }
       aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
       Nativo.condividiFile(f2.nome, f2.dati, f2.mime).catch(function (e) { avviso(e.message); });
       break;
@@ -772,7 +772,7 @@ document.addEventListener('click', function (ev) {
     case 'nfc-attiva': Nativo.nfcImpostazioni(); break;
     case 'nfc-finto': Nativo.simulaTag(); break;
     case 'nfc-nuovo': S.nfc.tag = null; render(); break;
-    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso('UID copiato'); }); break;
+    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso('UID copiato negli appunti'); }); break;
     case 'nfc-scrivi': bozzaNfc = []; editorNfc(); break;
     case 'nfc-ha': {
       var tid = uuid();
@@ -782,14 +782,14 @@ document.addEventListener('click', function (ev) {
     }
     case 'nfc-copia': copiaTag(); break;
     case 'nfc-cancella':
-      conferma('Cancellare il tag?', null, 'Cancella', true).then(function (ok) {
+      conferma('Vuoi cancellare il contenuto del tag?', null, 'Cancella', true).then(function (ok) {
         if (ok) attesaNfc('Avvicina il tag da cancellare', Nativo.nfcScrivi([]), 'Tag cancellato');
       });
       break;
     case 'nfc-blocca':
-      conferma('Bloccare il tag?', 'Il blocco è definitivo: il tag non si potrà più scrivere né cancellare.', 'Continua', true).then(function (ok) {
+      conferma('Vuoi bloccare il tag?', 'Il blocco non si può annullare: il tag non si potrà più scrivere né cancellare.', 'Continua', true).then(function (ok) {
         if (!ok) return;
-        return conferma('Confermi il blocco definitivo?', null, 'Blocca', true);
+        return conferma('Bloccare il tag per sempre?', null, 'Blocca', true);
       }).then(function (ok) {
         if (ok) attesaNfc('Avvicina il tag da bloccare', Nativo.nfcBlocca(), 'Tag bloccato');
       });
@@ -799,24 +799,24 @@ document.addEventListener('click', function (ev) {
     case 'rec-scrivi': {
       var recs = recordDaBozza();
       var vuoto = recs.some(function (r) { return (r.tipo === 'wifi' ? !r.ssid : r.tipo !== 'grezzo' && r.tipo !== 'contatto' && !r.valore); });
-      if (vuoto) { avviso('Compila i record'); break; }
+      if (vuoto) { avviso('Contenuto mancante'); break; }
       if (S.scheda !== 'nfc') cambiaScheda('nfc');
       avviaNfc();
       attesaNfc('Avvicina il tag', Nativo.nfcScrivi(recs), 'Tag scritto');
       break;
     }
     case 'menu-storia':
-      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + 'Esporta CSV</button><button data-m="svuota" class="pericolo">' + I('cestino') + 'Svuota la cronologia</button></div>', function (f) {
+      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + 'Esporta CSV</button><button data-m="svuota" class="pericolo">' + I('cestino') + 'Cancella cronologia</button></div>', function (f) {
         f.onclick = function (ev2) {
           var mb = ev2.target.closest('[data-m]');
           if (!mb) return;
           chiudiFoglio();
           if (mb.dataset.m === 'csv') esportaCsv(S.storia, 'imago-cronologia.csv');
           if (mb.dataset.m === 'svuota') setTimeout(function () {
-            conferma('Svuotare la cronologia?', null, 'Svuota', true).then(function (ok) {
+            conferma('Vuoi cancellare tutta la cronologia?', 'I preferiti restano.', 'Cancella', true).then(function (ok) {
               if (!ok) return;
               S.storia = S.storia.filter(function (x) { return x.preferito; });
-              salvaStoria(); render(); avviso('Fatto · preferiti tenuti');
+              salvaStoria(); render(); avviso('Cronologia cancellata');
             });
           }, 300);
         };
@@ -827,8 +827,8 @@ document.addEventListener('click', function (ev) {
 
 function impostazioni() {
   apriFoglio('<h3>Impostazioni</h3>' +
-    '<div class="si"><span>Scanner all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Scanner all\'avvio"></button></div>' +
-    '<div class="si"><span>Cerca i prodotti</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="Cerca i prodotti"></button></div>' +
+    '<div class="si"><span>Apri la fotocamera all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Apri la fotocamera all\'avvio"></button></div>' +
+    '<div class="si"><span>Cerca i prodotti su Open Food Facts</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="Cerca i prodotti"></button></div>' +
     '<div class="etichetta">I miei allergeni</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
       return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
     }).join('') + '</div>' +
