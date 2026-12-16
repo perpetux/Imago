@@ -118,7 +118,8 @@ final class Nfc {
     /** GET_VERSION (0x60): riconosce NTAG213/215/216 e Ultralight EV1. */
     private static String versioneNxp(Tag tag) {
         NfcA a = NfcA.get(tag);
-        if (a == null) return null;
+        // solo Ultralight/NTAG (SAK 0x00): su MIFARE Classic 0x60 è un comando di autenticazione
+        if (a == null || a.getSak() != 0x00) return null;
         try {
             a.connect();
             byte[] v = a.transceive(new byte[]{0x60});

@@ -80,6 +80,7 @@ public class ScanActivity extends ComponentActivity {
     private LinearLayout schedaSerie, zoomRiga;
     private final List<TextView> tastiZoom = new ArrayList<>();
     private ScaleGestureDetector pizzico;
+    private boolean pizzicato;
 
     @Override
     protected void onCreate(Bundle stato) {
@@ -212,6 +213,7 @@ public class ScanActivity extends ComponentActivity {
         pizzico = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override
             public boolean onScale(ScaleGestureDetector d) {
+                pizzicato = true;
                 if (camera == null) return false;
                 ZoomState z = camera.getCameraInfo().getZoomState().getValue();
                 if (z == null) return false;
@@ -220,8 +222,10 @@ public class ScanActivity extends ComponentActivity {
             }
         });
         anteprima.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) pizzicato = false;
             pizzico.onTouchEvent(e);
-            if (e.getAction() == MotionEvent.ACTION_UP && !pizzico.isInProgress() && camera != null) {
+            // tocco singolo = messa a fuoco; non alla fine di un pizzico
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && !pizzicato && camera != null) {
                 MeteringPoint p = anteprima.getMeteringPointFactory().createPoint(e.getX(), e.getY());
                 camera.getCameraControl().startFocusAndMetering(new FocusMeteringAction.Builder(p).build());
             }

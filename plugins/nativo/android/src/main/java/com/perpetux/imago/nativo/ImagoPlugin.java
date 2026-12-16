@@ -81,7 +81,7 @@ public class ImagoPlugin extends Plugin {
 
     private void avviaScanner(PluginCall call) {
         Intent i = new Intent(getContext(), ScanActivity.class);
-        i.putExtra("continuo", call.getBoolean("continuo", false));
+        i.putExtra("continuo", Boolean.TRUE.equals(call.getBoolean("continuo", false)));
         startActivityForResult(call, i, "fineScanner");
     }
 

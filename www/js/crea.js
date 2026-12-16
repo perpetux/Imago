@@ -87,7 +87,8 @@ function testoModello(id, d) {
     case 'gs1': {
       var g = (d.gtin || '').replace(/\D/g, '');
       if (!g) return { errore: 'vuoto' };
-      if (g.length === 13 || g.length === 12 || g.length === 7) g = g + cifraControllo(g);
+      // 13 cifre: di solito un EAN-13 completo; senza cifra di controllo valida è un GTIN-14 da completare
+      if ((g.length === 13 && !controllaGtin(g)) || g.length === 12 || g.length === 7) g = g + cifraControllo(g);
       g = g.padStart(14, '0');
       if (g.length !== 14 || !controllaGtin(g)) return { errore: 'GTIN non valido' };
       var s = '(01)' + g;

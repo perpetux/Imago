@@ -51,6 +51,7 @@ prova('testo', function () { return interpreta({ formato: 'QR', testo: 'ciao mon
 prova('crea wifi', function () { var t = testoModello('wifi', { ssid: 'Rete;A', password: 'p:w' }).testo; var r = interpreta({ formato: 'QR', testo: t }); return r.campi[0].valore === 'Rete;A' && r.campi[1].valore === 'p:w' || t; });
 prova('crea sepa', function () { var t = testoModello('bonifico', { beneficiario: 'Utente A', iban: 'IT60 X054 2811 1010 0000 0123 456', importo: '12,5', causale: 'Quota' }).testo; var r = interpreta({ formato: 'QR', testo: t }); return r.tipo === 'bonifico' && !r.avvisi.length && r.campi.filter(function (c) { return c.nome === 'Importo'; })[0].valore.indexOf('12,50') >= 0 || [t, r.campi]; });
 prova('crea gs1', function () { var t = testoModello('gs1', { gtin: '800123456789', lotto: 'L1', scadenza: '2027-03-31' }).testo; return t === '(01)08001234567897(17)270331(10)L1' || t; });
+prova('crea gs1 da EAN-13 completo', function () { var t = testoModello('gs1', { gtin: '8001234567897' }).testo; return t === '(01)08001234567897' || t; });
 prova('crea contatto', function () { var t = testoModello('contatto', { nome: 'Utente', cognome: 'B', telefono: '123' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[0].valore === 'Utente B' || t; });
 prova('crea evento', function () { var t = testoModello('evento', { titolo: 'R', inizio: '2027-01-15T09:30' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[1].valore === '15 gen 2027 09:30' || t; });
 // bwip
