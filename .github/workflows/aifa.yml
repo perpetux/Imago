@@ -1,0 +1,43 @@
+# Elenco dei farmaci AIFA per Imago: una volta al mese (il 1°) si riscarica il file di AIFA e, solo se il contenuto è cambiato,
+# si ripubblica la versione compatta nella release "aifa" (aifa.json.gz + aifa-meta.json), da cui l'app si aggiorna.
+name: Elenco farmaci AIFA
+
+on:
+  schedule:
+    - cron: '23 4 1 * *'   # mensile (scelta di Salvo); a mano da Actions → Run workflow
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  aifa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elenco attuale
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download aifa -p aifa-meta.json -D attuale || echo "nessuna release aifa"
+
+      - name: Nuovo elenco
+        id: nuovo
+        run: |
+          set +e
+          python3 dati/aifa.py uscita --meta-attuale attuale/aifa-meta.json
+          esito=$?
+          set -e
+          if [ $esito = 3 ]; then echo "cambiato=no" >> "$GITHUB_OUTPUT"; elif [ $esito = 0 ]; then echo "cambiato=si" >> "$GITHUB_OUTPUT"; else exit $esito; fi
+
+      - name: Pubblica
+        if: steps.nuovo.outputs.cambiato == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view aifa >/dev/null 2>&1; then
+            gh release create aifa --prerelease --title "Elenco farmaci AIFA" \
+              --notes "Elenco compatto delle confezioni di farmaci per Imago, rigenerato quando AIFA aggiorna il suo file. Fonte: AIFA (https://www.aifa.gov.it/liste-dei-farmaci), licenza CC BY 4.0."
+          fi
+          gh release upload aifa uscita/aifa.json.gz --clobber
+          gh release upload aifa uscita/aifa-meta.json --clobber   # il meta per ultimo: l'app non lo vede prima del file

@@ -264,7 +264,6 @@ function interpreta(codice) {
       r.tipo = 'farmaco'; r.titolo = 'Farmaco (Code 32)';
       r.campi.push({ nome: 'Codice AIC', valore: 'A' + aic, mono: true, evidenza: true });
       if (!controlloCode32(aic)) r.avvisi.push('Cifra di controllo non valida');
-      r.azioni.push({ id: 'apri', nome: 'Cerca nel web', dati: 'https://www.google.com/search?q=' + encodeURIComponent('AIC ' + aic) });
       r.azioni.push({ id: 'copia', nome: 'Copia codice AIC', dati: aic });
       return r;
     }

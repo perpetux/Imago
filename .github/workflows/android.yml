@@ -34,6 +34,14 @@ jobs:
           grep -o '<pre id="esito">[^<]*' esito.html
           grep -q 'TUTTE OK' esito.html
 
+      - name: Elenco farmaci AIFA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p www/dati
+          gh release download aifa -p aifa.json.gz -p aifa-meta.json -D www/dati --clobber || python3 dati/aifa.py www/dati
+          ls -la www/dati
+
       - name: Progetto Android
         run: |
           npm install --no-audit --no-fund

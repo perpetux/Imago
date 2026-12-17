@@ -17,6 +17,8 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
   scans. Colours, background, error correction; PNG or SVG.
 - **NFC**: chip type (NTAG213/215/216, Ultralight, MIFARE Classic, ISO 15693…), UID, memory, records. Write links,
   text, Wi-Fi, contacts, app launch, Home Assistant tags; copy, erase, lock.
+- **Search** by name or code (EAN, ISBN, Italian AIC): food, cosmetics, pet food (Open Food Facts family), medicines
+  (AIFA list kept on the phone, updated monthly from this repository's `aifa` release), books (Open Library).
 - **History** on the phone only: search, favourites, CSV export.
 
 Download: [latest build](https://github.com/perpetux/Imago/releases/tag/ultima).
@@ -29,6 +31,8 @@ built by GitHub Actions (`.github/workflows/android.yml`). Logic tests: open `pr
 ## License
 
 [GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) for Google ML Kit. bwip-js (`www/vendor/`) is MIT, see its license file.
+
+Medicines: AIFA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (list of packs, `dati/aifa.py`).
 
 Product data © Open Food Facts contributors, [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 

@@ -209,3 +209,10 @@ details.add > summary span::after { content: " ›"; color: var(--ink3); }
 details.add[open] > summary span::after { content: " ‹"; }
 .add-det { color: var(--ink2); font-size: 13px; font-weight: 600; padding: 0 0 10px; line-height: 1.45; }
 .grezzo.dump { font-size: 11px; white-space: pre; overflow-x: auto; word-break: normal; line-height: 1.6; }
+.si small.sotto { display: block; color: var(--ink2); font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+.si > span { min-width: 0; }
+.ns-mini { flex: none; width: 24px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 800; font-size: 13px; }
+.n-conf { flex: none; color: var(--ink2); font-weight: 800; font-size: 12.5px; background: var(--carta2); border-radius: 10px; padding: 3px 8px; }
+.nav button { padding: 0 2px; }
+.nav .pill { width: 52px; }
+.riga.lunga .t b { white-space: normal; font-size: 14px; line-height: 1.3; }
