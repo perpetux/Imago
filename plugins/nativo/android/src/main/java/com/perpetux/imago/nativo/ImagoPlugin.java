@@ -89,6 +89,9 @@ public class ImagoPlugin extends Plugin {
         ArrayList<String> l = new ArrayList<>();
         try { for (int k = 0; ign != null && k < ign.length(); k++) l.add(ign.getString(k)); } catch (Exception ignorata) { }
         i.putStringArrayListExtra("ignora", l);
+        JSObject testi = call.getObject("testi", new JSObject());
+        java.util.Iterator<String> it = testi.keys();
+        while (it.hasNext()) { String k = it.next(); i.putExtra("testo_" + k, testi.optString(k)); }
         startActivityForResult(call, i, "fineScanner");
     }
 

@@ -9,7 +9,7 @@ var Farmaci = (function () {
     { id: 'FR', nome: 'France', tipo: 'file' },
     { id: 'ES', nome: 'España', tipo: 'online' },
     { id: 'US', nome: 'United States', tipo: 'file' },
-    { id: 'EU', nome: 'Unione europea (EMA)', tipo: 'file' }
+    { id: 'EU', nome: T('Unione europea (EMA)'), tipo: 'file' }
   ];
   var cache = {}, caricamenti = {};
 
@@ -101,7 +101,7 @@ var Farmaci = (function () {
         return r.arrayBuffer();
       }).then(function (buf) {
         return decomprimi(buf).then(function (d) {   // si sostituisce solo un elenco valido
-          if (!d || d.paese !== p || !d.farmaci || d.farmaci.length < 100) throw new Error('elenco non valido');
+          if (!d || d.paese !== p || !d.farmaci || d.farmaci.length < 100) throw new Error(T('elenco non valido'));
           return scriviFile('farmaci-' + p, buf).then(function () {
             delete cache[p];
             salvaMeta(p, Object.assign({}, nuovo, { scaricato: Date.now(), controllato: Date.now() }));
@@ -187,7 +187,7 @@ var Farmaci = (function () {
       });
     }
     return carica(p).then(function (d) {
-      if (!d) throw Object.assign(new Error('elenco da scaricare'), { code: 'manca' });
+      if (!d) throw Object.assign(new Error(T('elenco da scaricare')), { code: 'manca' });
       var primi = [], altri = [];
       for (var i = 0; i < d.farmaci.length; i++) {
         var f = d.farmaci[i], n = piega(f[1]), pa = piega(f[4]);

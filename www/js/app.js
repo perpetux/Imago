@@ -24,12 +24,12 @@ function avviso(t) {
 }
 function quando(ms) {
   var d = new Date(ms), ora = new Date(), diff = (ora - d) / 1000;
-  if (diff < 60) return 'adesso';
-  if (diff < 3600) return Math.floor(diff / 60) + ' min fa';
+  if (diff < 60) return T('adesso');
+  if (diff < 3600) return Tf('{n} min fa', { n: Math.floor(diff / 60) });
   var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  if (d.toDateString() === ora.toDateString()) return 'oggi ' + hm;
+  if (d.toDateString() === ora.toDateString()) return T('oggi') + ' ' + hm;
   var ieri = new Date(ora); ieri.setDate(ora.getDate() - 1);
-  if (d.toDateString() === ieri.toDateString()) return 'ieri ' + hm;
+  if (d.toDateString() === ieri.toDateString()) return T('ieri') + ' ' + hm;
   return dataBreve(d);
 }
 function testoConGs(t) { return h(t).replace(/\u001d/g, '<span class="gs">GS</span>'); }
@@ -115,7 +115,7 @@ function conferma(titolo, testo, nomeOk, pericolo) {
   return new Promise(function (ok) {
     var deciso = false;
     apriFoglio('<h3>' + h(titolo) + '</h3>' + (testo ? '<p style="color:var(--ink2);font-weight:600;margin-bottom:16px">' + h(testo) + '</p>' : '') +
-      '<div class="griglia"><button class="btn" data-no>Annulla</button><button class="btn ' + (pericolo ? 'bordo' : 'pri') + '" data-si>' + h(nomeOk) + '</button></div>',
+      '<div class="griglia"><button class="btn" data-no>' + T('Annulla') + '</button><button class="btn ' + (pericolo ? 'bordo' : 'pri') + '" data-si>' + h(nomeOk) + '</button></div>',
       function (f) {
         $('[data-no]', f).onclick = function () { deciso = true; chiudiFoglio(); ok(false); };
         $('[data-si]', f).onclick = function () { deciso = true; chiudiFoglio(); setTimeout(function () { ok(true); }, 280); };
@@ -149,34 +149,35 @@ function render() {
 // ---------- Scansiona ----------
 function vistaScan() {
   var recenti = S.storia.filter(function (e) { return e.origine === 'letto'; }).slice(0, 5);
-  return '<div class="testa"><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="Impostazioni">' + I('impost') + '</button></div>' +
-    '<button class="grande" data-a="scansiona"><span class="q">' + I('scan') + '</span><span><b>Scansiona</b><small>QR, barcode, DataMatrix, GS1</small></span></button>' +
-    '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + 'Scansione continua</button><button class="btn" data-a="immagine">' + I('foto') + 'Da immagine</button></div>' +
-    (recenti.length ? '<div class="etichetta">Recenti<span class="sp"></span><button data-a="tutti">Tutti</button></div><div class="righe">' + recenti.map(rigaStoria).join('') + '</div>' : '');
+  return '<div class="testa"><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="' + T('Impostazioni') + '">' + I('impost') + '</button></div>' +
+    '<button class="grande" data-a="scansiona"><span class="q">' + I('scan') + '</span><span><b>' + T('Scansiona') + '</b><small>QR, barcode, DataMatrix, GS1</small></span></button>' +
+    '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + T('Scansione continua') + '</button><button class="btn" data-a="immagine">' + I('foto') + T('Da immagine') + '</button></div>' +
+    (recenti.length ? '<div class="etichetta">' + T('Recenti') + '<span class="sp"></span><button data-a="tutti">' + T('Tutti') + '</button></div><div class="righe">' + recenti.map(rigaStoria).join('') + '</div>' : '');
 }
 
 function rigaStoria(e) {
   var r = interpreta(e);
   var titolo = titoloVoce(e, r);
   return '<button class="riga" data-voce="' + e.id + '"><span class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</span>' +
-    '<span class="t"><b>' + h(titolo) + '</b><small>' + h((e.origine === 'creato' ? 'Creato · ' : e.origine === 'cercato' ? 'Cercato · ' : '') + r.titolo + ' · ' + e.formato + ' · ' + quando(e.ora)) + '</small></span>' +
+    '<span class="t"><b>' + h(titolo) + '</b><small>' + h((e.origine === 'creato' ? T('Creato') + ' · ' : e.origine === 'cercato' ? T('Cercato') + ' · ' : '') + r.titolo + ' · ' + e.formato + ' · ' + quando(e.ora)) + '</small></span>' +
     (e.preferito ? '<span class="stella">' + I('stella-piena') + '</span>' : '') + '</button>';
 }
 function titoloVoce(e, r) {
   var fm = e.farmaco || e.aifa;
   if (fm) return fm.nome + (fm.conf ? ' · ' + fm.conf : '');
-  if (e.off && e.off.p) return e.off.p.product_name_it || e.off.p.product_name || e.testo;
+  if (e.off && e.off.p) return e.off.p['product_name_' + LINGUA] || e.off.p.product_name_it || e.off.p.product_name || e.testo;
   if (r.tipo === 'link') return r.host || e.testo;
   if (r.tipo === 'gs1') {
     var lotto = r.campi.filter(function (c) { return c.ai === '10'; })[0], gt = r.campi.filter(function (c) { return c.ai === '01'; })[0];
-    return [gt && gt.valore, lotto && 'Lotto ' + lotto.valore].filter(Boolean).join(' · ') || e.testo;
+    return [gt && gt.valore, lotto && T('Lotto') + ' ' + lotto.valore].filter(Boolean).join(' · ') || e.testo;
   }
   if (r.campi.length && r.tipo !== 'testo') return String(r.campi[0].valore);
   return (e.testo || '').replace(/\s+/g, ' ').slice(0, 120) || '—';
 }
 
 function scansiona(serie) {
-  Nativo.scansiona(serie, { suono: !!S.imp.suono, vibra: S.imp.vibra !== false, ignora: S.imp.ignora || [] }).then(function (r) {
+  Nativo.scansiona(serie, { suono: !!S.imp.suono, vibra: S.imp.vibra !== false, ignora: S.imp.ignora || [],
+    testi: { continua: T('Scansione continua'), torcia: T('Torcia'), fatto: T('Fatto'), chiudi: T('Chiudi') } }).then(function (r) {
     var l = (r && r.codici) || [];
     if (!l.length) return;
     var voci = l.map(aggiungiLetto);
@@ -184,8 +185,8 @@ function scansiona(serie) {
     else apriSerie(voci);
     render();
   }, function (e) {
-    if (e && e.code === 'permesso') avviso('Consenti l\'uso della fotocamera per scansionare i codici');
-    else avviso((e && e.message) || 'Impossibile accedere alla fotocamera');
+    if (e && e.code === 'permesso') avviso(T('Consenti l\'uso della fotocamera per scansionare i codici'));
+    else avviso(e && e.message ? T(e.message) : T('Impossibile accedere alla fotocamera'));
   });
 }
 
@@ -199,11 +200,11 @@ $('#file-immagine').addEventListener('change', function (ev) {
       return Nativo.scansionaImmagine(url);
     }).then(function (r) {
       var l = (r && r.codici) || [];
-      if (!l.length) { avviso('Nessun codice a barre trovato'); return; }
+      if (!l.length) { avviso(T('Nessun codice a barre trovato')); return; }
       var voci = l.map(aggiungiLetto);
       if (voci.length === 1) apriVoce(voci[0].id); else apriSerie(voci);
       render();
-    }, function (e) { avviso((e && e.message) || 'Lettura non riuscita'); });
+    }, function (e) { avviso((e && e.message) || T('Lettura non riuscita')); });
   };
   lettore.readAsDataURL(f);
 });
@@ -224,8 +225,8 @@ function ridimensiona(url, max) {
 }
 
 function apriSerie(voci) {
-  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>' + voci.length + ' codici</h2>' +
-    '<button class="tb" data-a="copia-serie" aria-label="Copia">' + I('copia') + '</button><button class="tb" data-a="csv-serie" aria-label="Esporta">' + I('tabella') + '</button></div>' +
+  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="' + T('Indietro') + '">' + I('indietro') + '</button><h2>' + Tf('{n} codici', { n: voci.length }) + '</h2>' +
+    '<button class="tb" data-a="copia-serie" aria-label="' + T('Copia') + '">' + I('copia') + '</button><button class="tb" data-a="csv-serie" aria-label="' + T('Esporta') + '">' + I('tabella') + '</button></div>' +
     '<div class="righe">' + voci.map(rigaStoria).join('') + '</div>', function (p) {
       p._voci = voci;
     });
@@ -238,8 +239,8 @@ function apriVoce(idv) {
   var e = voce(idv);
   if (!e) return;
   var r = interpreta(e);
-  var campi = r.campi.length ? '<div class="etichetta">Dati</div><div class="campi">' + r.campi.map(function (c) {
-    return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">Scaduto</span>' : '') + '</b></div>';
+  var campi = r.campi.length ? '<div class="etichetta">' + T(T('Dati')) + '</div><div class="campi">' + r.campi.map(function (c) {
+    return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">' + T('Scaduto') + '</span>' : '') + '</b></div>';
   }).join('') + '</div>' : '';
   var avvisi = r.avvisi.map(function (a) { return '<div class="avviso">' + I('avviso') + '<span>' + h(a) + '</span></div>'; }).join('');
   var prod = r.azioni.filter(function (a) { return a.id === 'cercaProdotto'; })[0];
@@ -247,31 +248,31 @@ function apriVoce(idv) {
   var azioni = r.azioni.map(function (a, i) {
     return '<button class="btn ' + (i === 0 ? 'acc' : '') + '" data-azione="' + i + '">' + h(a.nome) + '</button>';
   }).join('');
-  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2></h2>' +
-    '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-label="Preferito">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
-    '<button class="tb" data-a="menu-voce" aria-label="Altro">' + I('altro') + '</button></div>' +
+  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="' + T('Indietro') + '">' + I('indietro') + '</button><h2></h2>' +
+    '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-label="' + T('Preferito') + '">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
+    '<button class="tb" data-a="menu-voce" aria-label="' + T('Altro') + '">' + I('altro') + '</button></div>' +
     '<div class="tipo"><div class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</div><div><b>' + h(r.titolo) + '</b><small>' + h(e.formato + ' · ' + quando(e.ora)) + '</small></div></div>' +
     avvisi + (prod || aic ? '<div id="esito-ricerca"></div>' : '') + campi +
-    '<div class="etichetta">Contenuto</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
+    '<div class="etichetta">' + T('Contenuto') + '</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
     (prod || aic ? '' : '<div id="esito-ricerca"></div>') +
-    '<div class="azioni">' + azioni + '<button class="btn pri" data-a="copia-voce">' + I('copia') + 'Copia</button>' +
-    '<button class="btn solo" data-a="condividi-voce" aria-label="Condividi">' + I('condividi') + '</button>' +
+    '<div class="azioni">' + azioni + '<button class="btn pri" data-a="copia-voce">' + I('copia') + T('Copia') + '</button>' +
+    '<button class="btn solo" data-a="condividi-voce" aria-label="' + T('Condividi') + '">' + I('condividi') + '</button>' +
     (e.origine === 'creato' ? '<button class="btn" data-a="modifica-voce">' + I('scrivi') + 'Modifica</button>' : '') + '</div>',
     function (p) {
       p._voce = e; p._r = r;
       var farmaco = function (sc) {
         if (!e.farmaco) { e.farmaco = { nome: sc.nome, conf: sc.confezione }; salvaStoria(); }
         var tb = p.querySelector('.tipo b'), tq = p.querySelector('.tipo .q');
-        if (tb) tb.textContent = 'Farmaco';
+        if (tb) tb.textContent = T('Farmaco');
         if (tq) tq.innerHTML = I('barre');
         mostraEsito(htmlFarmaco(sc));
       };
       if (aic) {   // Code 32: è un codice italiano, si cerca nell'elenco italiano qualunque sia il Paese scelto
-        if (!Farmaci.presente('IT')) return mostraEsito('<div class="scheda-prodotto"><div><b>Italia</b><small>Elenco dei farmaci</small></div><button class="btn acc" style="margin-left:auto" data-scarica-paese="IT">' + I('salva') + 'Scarica</button></div>');
+        if (!Farmaci.presente('IT')) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Italia') + '</b><small>' + T('Elenco dei farmaci') + '</small></div><button class="btn acc" style="margin-left:auto" data-scarica-paese="IT">' + I('salva') + T('Scarica') + '</button></div>');
         Farmaci.perCodice(aic, 'IT').then(function (sc) {
           if ($('#pagina')._voce !== e) return;
           if (sc) farmaco(sc);
-          else mostraEsito('<div class="avviso">' + I('avviso') + '<span>Codice AIC non presente nell\'elenco AIFA</span></div>');
+          else mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Codice AIC non presente nell\'elenco AIFA') + '</span></div>');
         }, function (err) { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + h(err.message) + '</span></div>'); });
         return;
       }
@@ -289,11 +290,11 @@ function apriVoce(idv) {
 function eseguiAzione(a) {
   var d = a.dati;
   switch (a.id) {
-    case 'apri': Nativo.apri(d).catch(function (e) { avviso(e.message); }); break;
-    case 'copia': Nativo.copia(d).then(function () { avviso('Copiato negli appunti'); }); break;
-    case 'wifi': Nativo.wifi(d).catch(function (e) { avviso(e.message); }); break;
-    case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(e.message); }); break;
-    case 'evento': Nativo.evento(d).catch(function (e) { avviso(e.message); }); break;
+    case 'apri': Nativo.apri(d).catch(function (e) { avviso(T(e.message)); }); break;
+    case 'copia': Nativo.copia(d).then(function () { avviso(T('Copiato negli appunti')); }); break;
+    case 'wifi': Nativo.wifi(d).catch(function (e) { avviso(T(e.message)); }); break;
+    case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(T(e.message)); }); break;
+    case 'evento': Nativo.evento(d).catch(function (e) { avviso(T(e.message)); }); break;
     case 'cercaProdotto': cercaProdotto(d, $('#pagina')._voce); break;
     case 'cercaLibro': cercaLibro(d); break;
   }
@@ -304,35 +305,35 @@ function cercaProdotto(codice, e) {
   mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>Open Food Facts…</small></div></div>');
   cercaOff(codice).then(function (x) {
     if ($('#pagina')._voce !== e) return;
-    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>Prodotto non trovato</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Cerca nel web</button></div>');
+    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Prodotto non trovato') + '</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
     if (e) { e.off = x; salvaStoria(); }
     mostraEsito(htmlProdotto(x, S.imp.allergeni));
   }, function () {
     if ($('#pagina')._voce !== e) return;
     if (e && e.off) mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
-    else mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione a Internet</span></div>');
+    else mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>');
   });
 }
 function cercaLibro(isbn) {
-  mostraEsito('<div class="scheda-prodotto"><div><small>Ricerca su Open Library…</small></div></div>');
+  mostraEsito('<div class="scheda-prodotto"><div><small>' + T('Ricerca su Open Library…') + '</small></div></div>');
   fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + encodeURIComponent(isbn) + '&format=json&jscmd=data')
     .then(function (r) { return r.json(); })
     .then(function (j) {
       var b = j && j['ISBN:' + isbn];
-      if (!b) return mostraEsito('<div class="scheda-prodotto"><div><b>Non trovato</b><small>Open Library</small></div><button class="btn" style="margin-left:auto" data-web="' + h(isbn) + '">Cerca nel web</button></div>');
+      if (!b) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Non trovato') + '</b><small>Open Library</small></div><button class="btn" style="margin-left:auto" data-web="' + h(isbn) + '">' + T('Cerca nel web') + '</button></div>');
       var aut = (b.authors || []).map(function (a) { return a.name; }).join(', ');
       mostraEsito('<div class="scheda-prodotto">' + (b.cover && b.cover.medium ? '<img src="' + h(b.cover.medium) + '" alt="">' : '') +
         '<div><b>' + h(b.title) + '</b><small>' + h([aut, b.publish_date].filter(Boolean).join(' · ')) + '</small><br><small>Open Library</small></div></div>');
     })
-    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione a Internet</span></div>'); });
+    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>'); });
 }
 
 function menuVoce(e) {
   apriFoglio('<div class="menu-v">' +
-    '<button data-m="testo">' + I('condividi') + 'Condividi il testo</button>' +
-    '<button data-m="crea">' + I('crea') + 'Crea un codice uguale</button>' +
-    (e.origine === 'letto' ? '<button data-m="ignora">' + I('chiudi') + (S.imp.ignora.indexOf(e.testo) >= 0 ? 'Non ignorare più questo codice' : 'Ignora questo codice nelle scansioni') + '</button>' : '') +
-    '<button data-m="elimina" class="pericolo">' + I('cestino') + 'Rimuovi scansione</button></div>', function (f) {
+    '<button data-m="testo">' + I('condividi') + T('Condividi il testo') + '</button>' +
+    '<button data-m="crea">' + I('crea') + T('Crea un codice uguale') + '</button>' +
+    (e.origine === 'letto' ? '<button data-m="ignora">' + I('chiudi') + (S.imp.ignora.indexOf(e.testo) >= 0 ? T('Non ignorare più questo codice') : T('Ignora questo codice nelle scansioni')) + '</button>' : '') +
+    '<button data-m="elimina" class="pericolo">' + I('cestino') + T('Rimuovi scansione') + '</button></div>', function (f) {
       f.onclick = function (ev) {
         var b = ev.target.closest('[data-m]');
         if (!b) return;
@@ -343,13 +344,13 @@ function menuVoce(e) {
           var k = S.imp.ignora.indexOf(e.testo);
           if (k >= 0) S.imp.ignora.splice(k, 1); else S.imp.ignora.push(e.testo);
           salva('imago.imp', S.imp);
-          avviso(k >= 0 ? 'Codice non più ignorato' : 'Codice ignorato nelle scansioni');
+          avviso(k >= 0 ? T('Codice non più ignorato') : T('Codice ignorato nelle scansioni'));
         }
         if (b.dataset.m === 'elimina') setTimeout(function () {
           S.storia = S.storia.filter(function (x) { return x.id !== e.id; });
           salvaStoria();
           indietro();
-          avviso('Scansione rimossa');
+          avviso(T('Scansione rimossa'));
         }, 300);
       };
     });
@@ -420,22 +421,22 @@ function vistaCrea() {
     var lab = (c.tipo === 'date' || c.tipo === 'datetime-local') ? '<label>' + h(c.nome) + '</label>' : '';
     return lab + '<input type="' + tipo + '"' + im + attr + ' value="' + h(v) + '" autocomplete="off" autocapitalize="' + (c.mono || c.tipo === 'url' || c.tipo === 'email' ? 'off' : 'sentences') + '">';
   }).join('');
-  var simboli = m.id === 'bonifico' ? '' : '<div class="etichetta">Formato</div><div class="chips piccole">' + simboliPer(m.id).map(function (s) {
+  var simboli = m.id === 'bonifico' ? '' : '<div class="etichetta">' + T('Formato') + '</div><div class="chips piccole">' + simboliPer(m.id).map(function (s) {
     return '<button class="chip' + (s[0] === sim ? ' on' : '') + '" data-simbolo="' + s[0] + '">' + h(s[1]) + '</button>';
   }).join('') + '</div>';
-  var ec = /qrcode/.test(sim) && sim !== 'microqrcode' && sim !== 'rectangularmicroqrcode' ? '<div class="etichetta">Livello correzione errori</div><div class="chips piccole">' + [['L', 'Basso ~7%'], ['M', 'Medio ~15%'], ['Q', 'Quartile ~25%'], ['H', 'Alto ~30%']].map(function (x) {
+  var ec = /qrcode/.test(sim) && sim !== 'microqrcode' && sim !== 'rectangularmicroqrcode' ? '<div class="etichetta">' + T('Livello correzione errori') + '</div><div class="chips piccole">' + [['L', T('Basso ~7%')], ['M', T('Medio ~15%')], ['Q', T('Quartile ~25%')], ['H', T('Alto ~30%')]].map(function (x) {
     return '<button class="chip' + (st.ec === x[0] ? ' on' : '') + '" data-ec="' + x[0] + '">' + x[1] + '</button>';
   }).join('') + '</div>' : '';
-  return '<div class="testa"><h1>Crea</h1></div>' +
+  return '<div class="testa"><h1>' + T('Crea') + '</h1></div>' +
     '<div class="chips">' + MODELLI.map(function (x) { return '<button class="chip' + (x.id === m.id ? ' on' : '') + '" data-modello="' + x.id + '">' + h(x.nome) + '</button>'; }).join('') + '</div>' +
     '<div class="anteprima" id="anteprima"><canvas id="tela"></canvas><span class="ok neutro" id="verifica">—</span></div>' +
-    '<div class="azioni"><button class="btn acc" style="flex:1" data-a="salva-codice">' + I('salva') + 'Salva</button>' +
+    '<div class="azioni"><button class="btn acc" style="flex:1" data-a="salva-codice">' + I('salva') + T('Salva') + '</button>' +
     '<button class="btn" data-a="formato">' + (S.crea.formato === 'svg' ? 'SVG' : 'PNG') + '</button>' +
-    '<button class="btn solo" data-a="condividi-codice" aria-label="Condividi">' + I('condividi') + '</button></div>' +
-    '<div class="etichetta">Contenuto</div><div class="modulo" style="margin-top:0">' + campi + '</div>' +
+    '<button class="btn solo" data-a="condividi-codice" aria-label="' + T('Condividi') + '">' + I('condividi') + '</button></div>' +
+    '<div class="etichetta">' + T('Contenuto') + '</div><div class="modulo" style="margin-top:0">' + campi + '</div>' +
     simboli +
-    '<div class="etichetta">Colore</div><div class="colori">' + COLORI.map(function (c) { return '<button class="colore' + (st.colore === c ? ' on' : '') + '" style="background:' + c + '" data-colore="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
-    '<div class="etichetta">Sfondo</div><div class="colori">' + SFONDI.map(function (c) { return '<button class="colore' + (c === 'trasparente' ? ' trasp' : '') + (st.sfondo === c ? ' on' : '') + '"' + (c !== 'trasparente' ? ' style="background:' + c + '"' : '') + ' data-sfondo="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
+    '<div class="etichetta">' + T('Colore') + '</div><div class="colori">' + COLORI.map(function (c) { return '<button class="colore' + (st.colore === c ? ' on' : '') + '" style="background:' + c + '" data-colore="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
+    '<div class="etichetta">' + T('Sfondo') + '</div><div class="colori">' + SFONDI.map(function (c) { return '<button class="colore' + (c === 'trasparente' ? ' trasp' : '') + (st.sfondo === c ? ' on' : '') + '"' + (c !== 'trasparente' ? ' style="background:' + c + '"' : '') + ' data-sfondo="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
     ec;
 }
 
@@ -469,7 +470,7 @@ function disegnaAnteprima() {
   }
   // contrasto: colore e sfondo troppo simili
   var bassoContrasto = stile.sfondo !== 'trasparente' && contrasto(stile.colore, stile.sfondo) < 3;
-  ver.className = 'ok neutro'; ver.textContent = 'Verifica…';
+  ver.className = 'ok neutro'; ver.textContent = T('Verifica…');
   clearTimeout(tVerifica);
   var atteso = ultimoCodice;
   tVerifica = setTimeout(function () { verifica(atteso, bassoContrasto); }, 350);
@@ -497,13 +498,13 @@ function verifica(atteso, bassoContrasto) {
     var l = (r && r.codici) || [];
     var norm = function (s) { return String(s || '').replace(/\u001d/g, '').replace(/[()]/g, '').replace(/\r\n/g, '\n'); };
     var ok = l.some(function (x) { return norm(x.testo) === norm(atteso.testo) || (atteso.simbolo.indexOf('gs1') === 0 && norm(x.testo).indexOf(norm(atteso.testo).slice(2, 16)) >= 0) || (/ean|upc/.test(atteso.simbolo) && norm(x.testo).indexOf(norm(atteso.testo)) === 0); });
-    if (ok && !bassoContrasto) { ver.className = 'ok'; ver.innerHTML = I('spunta') + 'Leggibile · ' + h(nomeSimbolo(atteso.simbolo)); }
-    else if (ok) { ver.className = 'ok no'; ver.innerHTML = I('avviso') + 'Contrasto basso'; }
-    else if (/microqr|rectangularmicro/.test(atteso.simbolo)) { ver.className = 'ok neutro'; ver.textContent = nomeSimbolo(atteso.simbolo) + ' · verifica non disponibile'; }
-    else { ver.className = 'ok no'; ver.innerHTML = I('avviso') + 'Non leggibile'; }
+    if (ok && !bassoContrasto) { ver.className = 'ok'; ver.innerHTML = I('spunta') + T('Leggibile') + ' · ' + h(nomeSimbolo(atteso.simbolo)); }
+    else if (ok) { ver.className = 'ok no'; ver.innerHTML = I('avviso') + T('Contrasto basso'); }
+    else if (/microqr|rectangularmicro/.test(atteso.simbolo)) { ver.className = 'ok neutro'; ver.textContent = nomeSimbolo(atteso.simbolo) + ' · ' + T('verifica non disponibile'); }
+    else { ver.className = 'ok no'; ver.innerHTML = I('avviso') + T('Non leggibile'); }
   }, function () {
     if (atteso !== ultimoCodice || !ver) return;
-    ver.className = 'ok neutro'; ver.textContent = nomeSimbolo(atteso.simbolo) + (bassoContrasto ? ' · contrasto basso' : '');
+    ver.className = 'ok neutro'; ver.textContent = nomeSimbolo(atteso.simbolo) + (bassoContrasto ? ' · ' + T('contrasto basso') : '');
   });
 }
 
@@ -534,22 +535,22 @@ $('#vista').addEventListener('input', function (e) {
 var nfcAscolto = false;
 function vistaNfc() {
   var n = S.nfc, st = n.stato;
-  var testa = '<div class="testa"><h1>NFC</h1>' + (n.tag ? '<button class="tb" data-a="nfc-nuovo" aria-label="Leggi un altro tag">' + I('nfc') + '</button>' : '') + '</div>';
+  var testa = '<div class="testa"><h1>NFC</h1>' + (n.tag ? '<button class="tb" data-a="nfc-nuovo" aria-label="' + T('Leggi un altro tag') + '">' + I('nfc') + '</button>' : '') + '</div>';
   if (!st) return testa + '<div class="vuoto">…</div>';
-  if (!st.presente) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>Questo telefono non ha l\'NFC</b></div>';
-  if (!st.attivo) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>NFC disattivato</b><button class="btn acc" data-a="nfc-attiva">Attiva NFC</button></div>';
-  if (!n.tag) return testa + '<div class="attesa"><div class="cerchi">' + I('nfc') + '</div><b>Avvicina un tag</b></div>' +
-    '<div class="griglia"><button class="btn acc" data-a="nfc-scrivi">' + I('scrivi') + 'Scrivi</button><button class="btn" data-a="nfc-ha">' + I('casa') + 'Home Assistant</button></div>' +
-    (st.finto ? '<div class="azioni"><button class="btn" data-a="nfc-finto">Tag di prova</button></div>' : '');
+  if (!st.presente) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>' + T('Questo telefono non ha l\'NFC') + '</b></div>';
+  if (!st.attivo) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>' + T('NFC disattivato') + '</b><button class="btn acc" data-a="nfc-attiva">' + T('Attiva NFC') + '</button></div>';
+  if (!n.tag) return testa + '<div class="attesa"><div class="cerchi">' + I('nfc') + '</div><b>' + T('Avvicina un tag') + '</b></div>' +
+    '<div class="griglia"><button class="btn acc" data-a="nfc-scrivi">' + I('scrivi') + T('Scrivi') + '</button><button class="btn" data-a="nfc-ha">' + I('casa') + T('Home Assistant') + '</button></div>' +
+    (st.finto ? '<div class="azioni"><button class="btn" data-a="nfc-finto">' + T('Tag di prova') + '</button></div>' : '');
   return testa + schedaTag(n.tag) + recordTag(n.tag) +
     '<div class="griglia">' +
-    '<button class="btn acc" data-a="nfc-scrivi"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('scrivi') + 'Scrivi</button>' +
-    '<button class="btn" data-a="nfc-copia"' + (!(n.tag.record || []).length ? ' disabled' : '') + '>' + I('copia') + 'Copia tag</button>' +
-    '<button class="btn" data-a="nfc-ha">' + I('casa') + 'Home Assistant</button>' +
-    '<button class="btn" data-a="nfc-cancella"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('gomma') + 'Cancella</button>' +
-    '<button class="btn bordo" data-a="nfc-blocca"' + (!n.tag.bloccabile ? ' disabled' : '') + '>' + I('lucchetto') + 'Blocca</button>' +
+    '<button class="btn acc" data-a="nfc-scrivi"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('scrivi') + T('Scrivi') + '</button>' +
+    '<button class="btn" data-a="nfc-copia"' + (!(n.tag.record || []).length ? ' disabled' : '') + '>' + I('copia') + T('Copia tag') + '</button>' +
+    '<button class="btn" data-a="nfc-ha">' + I('casa') + T('Home Assistant') + '</button>' +
+    '<button class="btn" data-a="nfc-cancella"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('gomma') + T('Cancella') + '</button>' +
+    '<button class="btn bordo" data-a="nfc-blocca"' + (!n.tag.bloccabile ? ' disabled' : '') + '>' + I('lucchetto') + T('Blocca') + '</button>' +
     '<button class="btn" data-a="nfc-uid">' + I('copia') + 'UID</button>' +
-    (eClassic(n.tag) ? '<button class="btn" style="grid-column:1/-1" data-a="nfc-classic">' + I('tabella') + 'Leggi i settori</button>' : '') + '</div>';
+    (eClassic(n.tag) ? '<button class="btn" style="grid-column:1/-1" data-a="nfc-classic">' + I('tabella') + T('Leggi i settori') + '</button>' : '') + '</div>';
 }
 
 function eClassic(t) { return (t.tecnologie || []).indexOf('MifareClassic') >= 0 || /MIFARE Classic/.test(t.chip || ''); }
@@ -557,23 +558,23 @@ function eClassic(t) { return (t.tecnologie || []).indexOf('MifareClassic') >= 0
 /* MIFARE Classic: settori letti con le chiavi standard (MIFARE Classic Tool) e quelle aggiunte dall'utente */
 function apriSettori(t) {
   var l = t.settori || [], letti = l.filter(function (x) { return !x.bloccato; }).length;
-  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>' + h(t.chip || 'MIFARE Classic') + '</h2>' +
-    '<button class="tb" data-a="classic-copia" aria-label="Copia">' + I('copia') + '</button></div>' +
-    '<div class="tipo"><div class="q">' + I('tabella') + '</div><div><b>Settori letti: ' + letti + ' di ' + l.length + '</b><small class="mono">UID ' + h(t.uid) + '</small></div></div>' +
+  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="' + T('Indietro') + '">' + I('indietro') + '</button><h2>' + h(t.chip || 'MIFARE Classic') + '</h2>' +
+    '<button class="tb" data-a="classic-copia" aria-label="' + T('Copia') + '">' + I('copia') + '</button></div>' +
+    '<div class="tipo"><div class="q">' + I('tabella') + '</div><div><b>' + Tf('Settori letti: {a} di {b}', { a: letti, b: l.length }) + '</b><small class="mono">UID ' + h(t.uid) + '</small></div></div>' +
     l.map(function (x) {
-      return '<div class="etichetta">Settore ' + x.settore + '<span class="sp"></span><span class="mono" style="text-transform:none;letter-spacing:0">' + (x.bloccato ? 'chiave sconosciuta' : 'chiave ' + h(x.chiave)) + '</span></div>' +
+      return '<div class="etichetta">' + T('Settore') + ' ' + x.settore + '<span class="sp"></span><span class="mono" style="text-transform:none;letter-spacing:0">' + (x.bloccato ? T('chiave sconosciuta') : T('chiave') + ' ' + h(x.chiave)) + '</span></div>' +
         (x.bloccato ? '' : '<div class="grezzo mono dump">' + x.blocchi.map(h).join('\n') + '</div>');
     }).join('') +
-    '<div class="etichetta">Chiavi aggiunte</div><div class="modulo" style="margin-top:0"><input class="input mono" id="nuova-chiave" placeholder="FFFFFFFFFFFF" maxlength="12" autocapitalize="characters" autocomplete="off">' +
+    '<div class="etichetta">' + T('Chiavi aggiunte') + '</div><div class="modulo" style="margin-top:0"><input class="input mono" id="nuova-chiave" placeholder="FFFFFFFFFFFF" maxlength="12" autocapitalize="characters" autocomplete="off">' +
     (S.imp.chiaviMifare.length ? '<div class="chips piccole">' + S.imp.chiaviMifare.map(function (k) { return '<button class="chip" data-chiave-via="' + k + '">' + h(k) + ' ✕</button>'; }).join('') + '</div>' : '') +
-    '<button class="btn acc" data-a="classic-chiave">' + I('piu') + 'Aggiungi e rileggi</button></div>', function (p) { p._classic = t; });
+    '<button class="btn acc" data-a="classic-chiave">' + I('piu') + T('Aggiungi e rileggi') + '</button></div>', function (p) { p._classic = t; });
 }
 
 function schedaTag(t) {
   var cap = t.capacita || 0, us = t.usati || 0, perc = cap ? Math.min(100, Math.round(us / cap * 100)) : 0;
-  var stato = t.carta ? 'Carta contactless' : t.ndef ? (t.scrivibile ? 'Scrivibile' : 'Sola lettura') : t.formattabile ? 'Da formattare' : 'Non NDEF';
-  return '<div class="tag"><div class="onde"></div><small>' + h([t.tipoNdef || t.famiglia, t.chip && t.famiglia && t.tipoNdef ? t.famiglia : ''].filter(Boolean).join(' · ') || 'Tag NFC') + '</small>' +
-    '<b>' + h(t.chip || (t.carta ? 'Carta' : t.famiglia) || 'Tag') + '</b>' +
+  var stato = t.carta ? T('Carta contactless') : t.ndef ? (t.scrivibile ? T('Scrivibile') : T('Sola lettura')) : t.formattabile ? T('Da formattare') : T('Non NDEF');
+  return '<div class="tag"><div class="onde"></div><small>' + h([t.tipoNdef || t.famiglia, t.chip && t.famiglia && t.tipoNdef ? t.famiglia : ''].filter(Boolean).join(' · ') || T('Tag NFC')) + '</small>' +
+    '<b>' + h(t.chip || (t.carta ? T('Carta') : t.famiglia) || T('Tag')) + '</b>' +
     '<div class="uid mono sel">UID ' + h(t.uid) + '</div>' +
     (t.ndef ? '<div class="mem"><i style="width:' + perc + '%"></i></div><div class="memt"><span>' + us + ' / ' + cap + ' byte</span><span>' + stato + '</span></div>' : '<div class="memt" style="margin-top:12px"><span>' + h((t.tecnologie || []).join(' · ')) + '</span><span>' + stato + '</span></div>') +
     '</div>';
@@ -582,11 +583,11 @@ function schedaTag(t) {
 var ICONA_REC = { uri: 'link', testo: 'testo', wifi: 'wifi', contatto: 'persona', app: 'app', mime: 'tabella', vuoto: 'gomma', altro: 'tabella' };
 function recordTag(t) {
   var r = t.record || [];
-  if (t.carta) return '<div class="avviso" style="margin-top:12px">' + I('lucchetto') + '<span>Carta di pagamento o documento: i dati non vengono letti</span></div>';
-  if (!r.length) return '<div class="etichetta">Record · 0</div><div class="vuoto" style="padding:14px 0">Vuoto</div>';
+  if (t.carta) return '<div class="avviso" style="margin-top:12px">' + I('lucchetto') + '<span>' + T('Carta di pagamento o documento: i dati non vengono letti') + '</span></div>';
+  if (!r.length) return '<div class="etichetta">Record · 0</div><div class="vuoto" style="padding:14px 0">' + T('Vuoto') + '</div>';
   return '<div class="etichetta">Record · ' + r.length + '</div>' + r.map(function (x, i) {
-    var titolo = x.tipo === 'wifi' ? x.ssid : x.tipo === 'contatto' ? (righeVcard(x.valore || '').FN || [''])[0] || 'vCard' : x.tipo === 'vuoto' ? 'Record vuoto' : (x.valore || x.mime || '—');
-    var sotto = { uri: 'Link', testo: 'Testo' + (x.lingua ? ' · ' + x.lingua : ''), wifi: 'Wi-Fi', contatto: 'Contatto', app: 'Apre l\'app', mime: x.mime || 'Dati', vuoto: '', altro: 'Tipo ' + (x.valore || x.tnf) }[x.tipo] || '';
+    var titolo = x.tipo === 'wifi' ? x.ssid : x.tipo === 'contatto' ? (righeVcard(x.valore || '').FN || [''])[0] || 'vCard' : x.tipo === 'vuoto' ? T('Record vuoto') : (x.valore || x.mime || '—');
+    var sotto = { uri: T('Link'), testo: T('Testo') + (x.lingua ? ' · ' + x.lingua : ''), wifi: T('Wi-Fi'), contatto: T('Contatto'), app: T('Apre l\'app'), mime: x.mime || T('Dati'), vuoto: '', altro: T('Tipo') + ' ' + (x.valore || x.tnf) }[x.tipo] || '';
     return '<button class="rec" style="width:100%;text-align:left" data-rec="' + i + '"><div class="q">' + I(ICONA_REC[x.tipo] || 'tabella') + '</div><div class="t"><b>' + h(titolo) + '</b><small>' + h(sotto + (x.byte != null ? ' · ' + x.byte + ' byte' : '')) + '</small></div></button>';
   }).join('');
 }
@@ -615,7 +616,7 @@ Nativo.suTag(function (t) {
 
 function attesaNfc(titolo, promessa, fatto) {
   S.nfc.attesa = true;
-  apriFoglio('<div class="attesa" style="background:none;padding:14px 0 6px"><div class="cerchi">' + I('nfc') + '</div><b>' + h(titolo) + '</b></div><button class="btn" style="width:100%" data-a="nfc-annulla">Annulla</button>');
+  apriFoglio('<div class="attesa" style="background:none;padding:14px 0 6px"><div class="cerchi">' + I('nfc') + '</div><b>' + h(titolo) + '</b></div><button class="btn" style="width:100%" data-a="nfc-annulla">' + T('Annulla') + '</button>');
   promessa.then(function (t) {
     S.nfc.attesa = null;
     S.nfc.tag = t;
@@ -631,13 +632,13 @@ function attesaNfc(titolo, promessa, fatto) {
   }, function (e) {
     var annullato = e && e.code === 'annullato';
     S.nfc.attesa = null;
-    if (!annullato) { chiudiFoglio(); avviso((e && e.message) || 'Operazione non riuscita'); }
+    if (!annullato) { chiudiFoglio(); avviso(e && e.message ? T(e.message) : T('Operazione non riuscita')); }
   });
 }
 function annullaAttesaNfc() { if (S.nfc.attesa) { S.nfc.attesa = null; Nativo.nfcAnnulla(); } }
 
 // editor dei record da scrivere
-var TIPI_REC = [['uri', 'Link'], ['testo', 'Testo'], ['wifi', 'Wi-Fi'], ['contatto', 'Contatto'], ['app', 'App']];
+var TIPI_REC = [['uri', T('Link')], ['testo', T('Testo')], ['wifi', T('Wi-Fi')], ['contatto', T('Contatto')], ['app', 'App']];
 var bozzaNfc = [];
 function editorNfc(iniziali) {
   bozzaNfc = iniziali || (bozzaNfc.length ? bozzaNfc : [{ tipo: 'uri', valore: '' }]);
@@ -647,21 +648,21 @@ function htmlEditorNfc() {
   var byte = 0;
   try { byte = stimaNdef(bozzaNfc); } catch (e) { }
   var cap = S.nfc.tag && S.nfc.tag.capacita;
-  return '<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>Scrivi tag</h2></div>' +
+  return '<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="' + T('Indietro') + '">' + I('indietro') + '</button><h2>' + T('Scrivi tag') + '</h2></div>' +
     bozzaNfc.map(function (r, i) {
       var c = '';
       if (r.tipo === 'uri') c = '<input class="input mono" data-rec-campo="' + i + ':valore" placeholder="https://example.org" value="' + h(r.valore) + '" autocapitalize="off">';
-      if (r.tipo === 'testo') c = '<textarea class="input" data-rec-campo="' + i + ':valore" placeholder="Testo">' + h(r.valore) + '</textarea>';
+      if (r.tipo === 'testo') c = '<textarea class="input" data-rec-campo="' + i + ':valore" placeholder="' + T('Testo') + '">' + h(r.valore) + '</textarea>';
       if (r.tipo === 'app') c = '<input class="input mono" data-rec-campo="' + i + ':valore" placeholder="com.example.app" value="' + h(r.valore) + '" autocapitalize="off">';
-      if (r.tipo === 'wifi') c = '<input class="input" data-rec-campo="' + i + ':ssid" placeholder="Rete" value="' + h(r.ssid) + '"><input class="input" data-rec-campo="' + i + ':password" placeholder="Password" value="' + h(r.password) + '" autocapitalize="off">';
-      if (r.tipo === 'contatto') c = '<input class="input" data-rec-campo="' + i + ':nome" placeholder="Nome e cognome" value="' + h(r.nome) + '"><input class="input" type="tel" data-rec-campo="' + i + ':telefono" placeholder="Telefono" value="' + h(r.telefono) + '"><input class="input" type="email" data-rec-campo="' + i + ':email" placeholder="Email" value="' + h(r.email) + '" autocapitalize="off">';
-      if (r.tipo === 'grezzo') c = '<div class="rec"><div class="q">' + I('copia') + '</div><div class="t"><b>' + h(r.titolo || 'Record copiato') + '</b><small>' + h(r.sotto || '') + '</small></div></div>';
-      return '<div class="etichetta">Record ' + (i + 1) + '<span class="sp"></span>' + (bozzaNfc.length > 1 ? '<button data-rec-togli="' + i + '">Togli</button>' : '') + '</div>' +
+      if (r.tipo === 'wifi') c = '<input class="input" data-rec-campo="' + i + ':ssid" placeholder="' + T('Rete') + '" value="' + h(r.ssid) + '"><input class="input" data-rec-campo="' + i + ':password" placeholder="' + T('Password') + '" value="' + h(r.password) + '" autocapitalize="off">';
+      if (r.tipo === 'contatto') c = '<input class="input" data-rec-campo="' + i + ':nome" placeholder="' + T('Nome e cognome') + '" value="' + h(r.nome) + '"><input class="input" type="tel" data-rec-campo="' + i + ':telefono" placeholder="' + T('Telefono') + '" value="' + h(r.telefono) + '"><input class="input" type="email" data-rec-campo="' + i + ':email" placeholder="' + T('Email') + '" value="' + h(r.email) + '" autocapitalize="off">';
+      if (r.tipo === 'grezzo') c = '<div class="rec"><div class="q">' + I('copia') + '</div><div class="t"><b>' + h(r.titolo || T('Record copiato')) + '</b><small>' + h(r.sotto || '') + '</small></div></div>';
+      return '<div class="etichetta">' + T('Record') + ' ' + (i + 1) + '<span class="sp"></span>' + (bozzaNfc.length > 1 ? '<button data-rec-togli="' + i + '">' + T('Togli') + '</button>' : '') + '</div>' +
         (r.tipo !== 'grezzo' ? '<div class="chips piccole" style="margin-bottom:8px">' + TIPI_REC.map(function (t) { return '<button class="chip' + (t[0] === r.tipo ? ' on' : '') + '" data-rec-tipo="' + i + ':' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' : '') +
         '<div class="modulo" style="margin-top:0">' + c + '</div>';
     }).join('') +
-    '<div class="azioni"><button class="btn" data-a="rec-aggiungi">' + I('piu') + 'Record</button><span style="flex:1"></span><span class="ok neutro" id="stima">' + byte + (cap ? ' / ' + cap : '') + ' byte</span></div>' +
-    '<button class="btn acc" style="width:100%;margin-top:18px" data-a="rec-scrivi">' + I('nfc') + 'Scrivi sul tag</button>';
+    '<div class="azioni"><button class="btn" data-a="rec-aggiungi">' + I('piu') + T('Record') + '</button><span style="flex:1"></span><span class="ok neutro" id="stima">' + byte + (cap ? ' / ' + cap : '') + ' byte</span></div>' +
+    '<button class="btn acc" style="width:100%;margin-top:18px" data-a="rec-scrivi">' + I('nfc') + T('Scrivi sul tag') + '</button>';
 }
 function recordDaBozza() {
   return bozzaNfc.map(function (r) {
@@ -720,12 +721,12 @@ function vistaStoria() {
     if (f === 'preferiti' && !e.preferito) return false;
     return !q || (e.testo || '').toLowerCase().indexOf(q) >= 0 || (e.formato || '').toLowerCase().indexOf(q) >= 0;
   });
-  return '<div class="testa"><h1>Cronologia</h1><button class="tb" data-a="menu-storia" aria-label="Altro">' + I('altro') + '</button></div>' +
-    '<label class="cerca">' + I('cerca') + '<input id="cerca" type="search" placeholder="Cerca" value="' + h(S.cerca) + '" autocomplete="off"></label>' +
-    '<div class="chips piccole" style="margin-bottom:12px">' + [['tutti', 'Tutti'], ['letti', 'Letti'], ['creati', 'Creati'], ['preferiti', 'Preferiti']].map(function (x) {
+  return '<div class="testa"><h1>' + T('Cronologia') + '</h1><button class="tb" data-a="menu-storia" aria-label="' + T('Altro') + '">' + I('altro') + '</button></div>' +
+    '<label class="cerca">' + I('cerca') + '<input id="cerca" type="search" placeholder="' + T('Cerca') + '" value="' + h(S.cerca) + '" autocomplete="off"></label>' +
+    '<div class="chips piccole" style="margin-bottom:12px">' + [['tutti', T('Tutti')], ['letti', T('Letti')], ['creati', T('Creati')], ['preferiti', T('Preferiti')]].map(function (x) {
       return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-filtro="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>' +
-    (l.length ? '<div class="righe">' + l.slice(0, 300).map(rigaStoria).join('') + '</div>' : '<div class="vuoto">' + (S.storia.length ? 'Nessun risultato' : 'Vuota') + '</div>');
+    (l.length ? '<div class="righe">' + l.slice(0, 300).map(rigaStoria).join('') + '</div>' : '<div class="vuoto">' + (S.storia.length ? T('Nessun risultato') : 'Vuota') + '</div>');
 }
 $('#vista').addEventListener('input', function (e) {
   if (e.target.id !== 'cerca') return;
@@ -743,11 +744,11 @@ function csv(voci) {
 }
 function esportaJson(voci, nome) {
   var l = voci.map(function (e) { return { data: new Date(e.ora).toISOString(), origine: e.origine, formato: e.formato, tipo: interpreta(e).tipo, testo: e.testo, preferito: !!e.preferito }; });
-  Nativo.condividiFile(nome, btoa(unescape(encodeURIComponent(JSON.stringify(l, null, 2)))), 'application/json').catch(function (err) { avviso(err.message); });
+  Nativo.condividiFile(nome, btoa(unescape(encodeURIComponent(JSON.stringify(l, null, 2)))), 'application/json').catch(function (err) { avviso(T(err.message)); });
 }
 function esportaCsv(voci, nome) {
   var dati = btoa(unescape(encodeURIComponent(csv(voci))));
-  Nativo.condividiFile(nome, dati, 'text/csv').catch(function (e) { avviso(e.message); });
+  Nativo.condividiFile(nome, dati, 'text/csv').catch(function (e) { avviso(T(e.message)); });
 }
 
 // ---------- clic ----------
@@ -804,52 +805,52 @@ document.addEventListener('click', function (ev) {
       break;
     }
     case 'menu-voce': menuVoce(p._voce); break;
-    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { avviso('Copiato negli appunti'); }); break;
+    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { avviso(T('Copiato negli appunti')); }); break;
     case 'condividi-voce': Nativo.condividiTesto(p._voce.testo).catch(function () { }); break;
     case 'modifica-voce': creaDaVoce(p._voce); break;
-    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { avviso('Copiati negli appunti'); }); break;
+    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { avviso(T('Copiati negli appunti')); }); break;
     case 'csv-serie': esportaCsv(p._voci, 'imago-serie.csv'); break;
     case 'formato': S.crea.formato = S.crea.formato === 'svg' ? 'png' : 'svg'; salva('imago.crea', S.crea); b.textContent = S.crea.formato.toUpperCase(); break;
     case 'salva-codice': {
       var fc = fileCodice(true);
-      if (!fc) { avviso('Contenuto mancante'); break; }
+      if (!fc) { avviso(T('Contenuto mancante')); break; }
       Nativo.salvaFile(fc.nome, fc.dati, fc.mime).then(function (r) {
         aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
-        avviso('Salvato in ' + (r && r.percorso ? r.percorso.replace(/\/[^/]*$/, '') : 'Download'));
+        avviso(T('Salvato in') + ' ' + (r && r.percorso ? r.percorso.replace(/\/[^/]*$/, '') : 'Download'));
       }, function (e) {
         if (e && e.code === 'vecchio') return Nativo.condividiFile(fc.nome, fc.dati, fc.mime);
-        avviso((e && e.message) || 'Salvataggio non riuscito');
+        avviso((e && e.message) || T('Salvataggio non riuscito'));
       });
       break;
     }
     case 'condividi-codice': {
       var f2 = fileCodice(true);
-      if (!f2) { avviso('Contenuto mancante'); break; }
+      if (!f2) { avviso(T('Contenuto mancante')); break; }
       aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
-      Nativo.condividiFile(f2.nome, f2.dati, f2.mime).catch(function (e) { avviso(e.message); });
+      Nativo.condividiFile(f2.nome, f2.dati, f2.mime).catch(function (e) { avviso(T(e.message)); });
       break;
     }
     case 'nfc-attiva': Nativo.nfcImpostazioni(); break;
     case 'nfc-finto': Nativo.simulaTag(); break;
     case 'nfc-nuovo': S.nfc.tag = null; render(); break;
     case 'nfc-classic':
-      attesaNfc('Avvicina il badge e tienilo fermo', Nativo.nfcLeggiClassic(S.imp.chiaviMifare), 'Settori letti');
+      attesaNfc(T('Avvicina il badge e tienilo fermo'), Nativo.nfcLeggiClassic(S.imp.chiaviMifare), T('Settori letti'));
       S.nfc.dopoClassic = true;
       break;
     case 'classic-copia': {
       var tc = p._classic;
-      Nativo.copia((tc.settori || []).map(function (x) { return '+Settore: ' + x.settore + '\n' + (x.bloccato ? '--' : x.blocchi.join('\n').replace(/ /g, '')); }).join('\n')).then(function () { avviso('Copiato negli appunti'); });
+      Nativo.copia((tc.settori || []).map(function (x) { return '+Settore: ' + x.settore + '\n' + (x.bloccato ? '--' : x.blocchi.join('\n').replace(/ /g, '')); }).join('\n')).then(function () { avviso(T('Copiato negli appunti')); });
       break;
     }
     case 'classic-chiave': {
       var k = ($('#nuova-chiave').value || '').replace(/\s/g, '').toUpperCase();
-      if (!/^[0-9A-F]{12}$/.test(k)) { avviso('Chiave non valida: servono 12 caratteri esadecimali'); break; }
+      if (!/^[0-9A-F]{12}$/.test(k)) { avviso(T('Chiave non valida: servono 12 caratteri esadecimali')); break; }
       if (S.imp.chiaviMifare.indexOf(k) < 0) { S.imp.chiaviMifare.push(k); salva('imago.imp', S.imp); }
       indietro();
-      setTimeout(function () { attesaNfc('Avvicina il badge e tienilo fermo', Nativo.nfcLeggiClassic(S.imp.chiaviMifare), 'Settori letti'); S.nfc.dopoClassic = true; }, 300);
+      setTimeout(function () { attesaNfc(T('Avvicina il badge e tienilo fermo'), Nativo.nfcLeggiClassic(S.imp.chiaviMifare), T('Settori letti')); S.nfc.dopoClassic = true; }, 300);
       break;
     }
-    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso('UID copiato negli appunti'); }); break;
+    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso(T('UID copiato negli appunti')); }); break;
     case 'nfc-scrivi': bozzaNfc = []; editorNfc(); break;
     case 'nfc-ha': {
       var tid = uuid();
@@ -859,16 +860,16 @@ document.addEventListener('click', function (ev) {
     }
     case 'nfc-copia': copiaTag(); break;
     case 'nfc-cancella':
-      conferma('Vuoi cancellare il contenuto del tag?', null, 'Cancella', true).then(function (ok) {
-        if (ok) attesaNfc('Avvicina il tag da cancellare', Nativo.nfcScrivi([]), 'Tag cancellato');
+      conferma(T('Vuoi cancellare il contenuto del tag?'), null, T('Cancella'), true).then(function (ok) {
+        if (ok) attesaNfc(T('Avvicina il tag da cancellare'), Nativo.nfcScrivi([]), T('Tag cancellato'));
       });
       break;
     case 'nfc-blocca':
-      conferma('Vuoi bloccare il tag?', 'Il blocco non si può annullare: il tag non si potrà più scrivere né cancellare.', 'Continua', true).then(function (ok) {
+      conferma(T('Vuoi bloccare il tag?'), T('Il blocco non si può annullare: il tag non si potrà più scrivere né cancellare.'), T('Continua'), true).then(function (ok) {
         if (!ok) return;
-        return conferma('Bloccare il tag per sempre?', null, 'Blocca', true);
+        return conferma(T('Bloccare il tag per sempre?'), null, T('Blocca'), true);
       }).then(function (ok) {
-        if (ok) attesaNfc('Avvicina il tag da bloccare', Nativo.nfcBlocca(), 'Tag bloccato');
+        if (ok) attesaNfc(T('Avvicina il tag da bloccare'), Nativo.nfcBlocca(), T('Tag bloccato'));
       });
       break;
     case 'nfc-annulla': chiudiFoglio(); break;
@@ -876,14 +877,14 @@ document.addEventListener('click', function (ev) {
     case 'rec-scrivi': {
       var recs = recordDaBozza();
       var vuoto = recs.some(function (r) { return (r.tipo === 'wifi' ? !r.ssid : r.tipo !== 'grezzo' && r.tipo !== 'contatto' && !r.valore); });
-      if (vuoto) { avviso('Contenuto mancante'); break; }
+      if (vuoto) { avviso(T('Contenuto mancante')); break; }
       if (S.scheda !== 'nfc') cambiaScheda('nfc');
       avviaNfc();
-      attesaNfc('Avvicina il tag', Nativo.nfcScrivi(recs), 'Tag scritto');
+      attesaNfc(T('Avvicina il tag'), Nativo.nfcScrivi(recs), T('Tag scritto'));
       break;
     }
     case 'menu-storia':
-      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + 'Esporta CSV</button><button data-m="json">' + I('tabella') + 'Esporta JSON</button><button data-m="svuota" class="pericolo">' + I('cestino') + 'Cancella cronologia</button></div>', function (f) {
+      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + T('Esporta CSV') + '</button><button data-m="json">' + I('tabella') + T('Esporta JSON') + '</button><button data-m="svuota" class="pericolo">' + I('cestino') + T('Cancella cronologia') + '</button></div>', function (f) {
         f.onclick = function (ev2) {
           var mb = ev2.target.closest('[data-m]');
           if (!mb) return;
@@ -891,10 +892,10 @@ document.addEventListener('click', function (ev) {
           if (mb.dataset.m === 'csv') esportaCsv(S.storia, 'imago-cronologia.csv');
           if (mb.dataset.m === 'json') esportaJson(S.storia, 'imago-cronologia.json');
           if (mb.dataset.m === 'svuota') setTimeout(function () {
-            conferma('Vuoi cancellare tutta la cronologia?', 'I preferiti restano.', 'Cancella', true).then(function (ok) {
+            conferma(T('Vuoi cancellare tutta la cronologia?'), T('I preferiti restano.'), T('Cancella'), true).then(function (ok) {
               if (!ok) return;
               S.storia = S.storia.filter(function (x) { return x.preferito; });
-              salvaStoria(); render(); avviso('Cronologia cancellata');
+              salvaStoria(); render(); avviso(T('Cronologia cancellata'));
             });
           }, 300);
         };
@@ -905,30 +906,35 @@ document.addEventListener('click', function (ev) {
 
 function statoFarmaci() {
   var p = Farmaci.info(), m = Farmaci.meta();
-  if (p.tipo === 'online') return 'Servizio online (AEMPS)';
-  if (!m || !m.scaricato) return 'Da scaricare';
-  return [m.aggiornato ? 'Elenco del ' + dataIt(m.aggiornato) : '', m.confezioni ? m.confezioni.toLocaleString('it-IT') + ' confezioni' : m.farmaci.toLocaleString('it-IT') + ' farmaci'].filter(Boolean).join(' · ');
+  if (p.tipo === 'online') return T('Servizio online (AEMPS)');
+  if (!m || !m.scaricato) return T('Da scaricare');
+  return [m.aggiornato ? T('Elenco del') + ' ' + dataIt(m.aggiornato) : '', m.confezioni ? m.confezioni.toLocaleString(LOCALE) + ' ' + T('confezioni') : m.farmaci.toLocaleString(LOCALE) + ' ' + T('farmaci')].filter(Boolean).join(' · ');
 }
 function impostazioni() {
-  apriFoglio('<h3>Impostazioni</h3>' +
-    '<div class="si"><span>Apri la fotocamera all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Apri la fotocamera all\'avvio"></button></div>' +
-    '<div class="si"><span>Suono alla lettura</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" data-imp="suono" aria-label="Suono alla lettura"></button></div>' +
-    '<div class="si"><span>Vibrazione alla lettura</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" data-imp="vibra" aria-label="Vibrazione alla lettura"></button></div>' +
-    (S.imp.ignora.length ? '<div class="si"><span>Codici ignorati</span><button class="btn" data-imp-azione="sblocca">' + S.imp.ignora.length + ' · Azzera</button></div>' : '') +
-    '<div class="si"><span>Cerca i prodotti su Open Food Facts</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="Cerca i prodotti"></button></div>' +
-    '<div class="etichetta">I miei allergeni</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
+  apriFoglio('<h3>' + T('Impostazioni') + '</h3>' +
+    '<div class="etichetta">' + T('Lingua') + '</div><div class="chips piccole">' + LINGUE.map(function (l) {
+      return '<button class="chip' + (l[0] === LINGUA ? ' on' : '') + '" data-lingua="' + l[0] + '">' + l[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div class="si"><span>' + T('Apri la fotocamera all\'avvio') + '</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="' + T('Apri la fotocamera all\'avvio') + '"></button></div>' +
+    '<div class="si"><span>' + T('Suono alla lettura') + '</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" data-imp="suono" aria-label="' + T('Suono alla lettura') + '"></button></div>' +
+    '<div class="si"><span>' + T('Vibrazione alla lettura') + '</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" data-imp="vibra" aria-label="' + T('Vibrazione alla lettura') + '"></button></div>' +
+    (S.imp.ignora.length ? '<div class="si"><span>' + T('Codici ignorati') + '</span><button class="btn" data-imp-azione="sblocca">' + S.imp.ignora.length + ' · ' + T('Azzera') + '</button></div>' : '') +
+    '<div class="si"><span>' + T('Cerca i prodotti su Open Food Facts') + '</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="' + T('Cerca i prodotti su Open Food Facts') + '"></button></div>' +
+    '<div class="etichetta">' + T('I miei allergeni') + '</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
       return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
     }).join('') + '</div>' +
-    '<div class="etichetta">Farmaci</div><div class="chips piccole">' + Farmaci.PAESI.map(function (x) {
+    '<div class="etichetta">' + T('Farmaci') + '</div><div class="chips piccole">' + Farmaci.PAESI.map(function (x) {
       return '<button class="chip' + (Farmaci.paese() === x.id ? ' on' : '') + '" data-paese="' + x.id + '">' + h(x.nome) + '</button>';
     }).join('') + '</div>' +
-    '<div class="si"><span><small class="sotto" id="farmaci-stato">' + h(statoFarmaci()) + '</small></span><button class="btn" data-imp-azione="farmaci"' + (Farmaci.info().tipo === 'online' ? ' hidden' : '') + '>Aggiorna</button></div>' +
-    '<div class="si" style="color:var(--ink2)"><span>Versione</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
-    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + 'Codice sorgente · GPL-3.0</button></div>' +
-    '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">QR Code è un marchio registrato di DENSO WAVE INCORPORATED.</p>', function (f) {
+    '<div class="si"><span><small class="sotto" id="farmaci-stato">' + h(statoFarmaci()) + '</small></span><button class="btn" data-imp-azione="farmaci"' + (Farmaci.info().tipo === 'online' ? ' hidden' : '') + '>' + T('Aggiorna') + '</button></div>' +
+    '<div class="si" style="color:var(--ink2)"><span>' + T('Versione') + '</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
+    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + T('Codice sorgente · GPL-3.0') + '</button></div>' +
+    '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">' + T('QR Code è un marchio registrato di DENSO WAVE INCORPORATED.') + '</p>', function (f) {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');
         if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); }
+        var bl = ev.target.closest('[data-lingua]');
+        if (bl && bl.dataset.lingua !== LINGUA) { cambiaLingua(bl.dataset.lingua); return; }
         var bp = ev.target.closest('[data-paese]');
         if (bp) {
           S.imp.paeseFarmaci = bp.dataset.paese; salva('imago.imp', S.imp);
@@ -943,13 +949,13 @@ function impostazioni() {
         if (ba && !ba.disabled) {
           ba.disabled = true; ba.textContent = '…';
           Farmaci.aggiorna(true).then(function (esito) {
-            avviso(esito === 'aggiornato' ? 'Elenco dei farmaci aggiornato' : 'L\'elenco dei farmaci è già aggiornato');
-          }, function () { avviso('Nessuna connessione a Internet'); }).then(function () {
-            ba.disabled = false; ba.textContent = 'Aggiorna';
+            avviso(esito === 'aggiornato' ? T('Elenco dei farmaci aggiornato') : T('L\'elenco dei farmaci è già aggiornato'));
+          }, function () { avviso(T('Nessuna connessione a Internet')); }).then(function () {
+            ba.disabled = false; ba.textContent = T('Aggiorna');
             var st = document.getElementById('farmaci-stato'); if (st) st.textContent = statoFarmaci();
           });
         }
-        if (ev.target.closest('[data-imp-azione="sblocca"]')) { S.imp.ignora = []; salva('imago.imp', S.imp); ev.target.closest('.si').remove(); avviso('Nessun codice ignorato'); }
+        if (ev.target.closest('[data-imp-azione="sblocca"]')) { S.imp.ignora = []; salva('imago.imp', S.imp); ev.target.closest('.si').remove(); avviso(T('Nessun codice ignorato')); }
         var al = ev.target.closest('[data-allergene]');
         if (al) {
           var k = S.imp.allergeni.indexOf(al.dataset.allergene);

@@ -23,6 +23,10 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
 
 Download: [latest build](https://github.com/perpetux/Imago/releases/tag/ultima).
 
+## Languages
+
+Italian, English, Spanish, French, German (follows the phone, can be changed in Settings).
+
 ## Build
 
 Capacitor app (`www/`, plain JavaScript) with a native plugin (`plugins/nativo`: CameraX, ML Kit, NFC). The APK is

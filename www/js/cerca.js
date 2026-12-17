@@ -3,7 +3,7 @@
 'use strict';
 
 var CATEGORIE = [
-  ['tutto', 'Tutto'], ['alimenti', 'Alimenti'], ['cosmetici', 'Cosmetici'], ['animali', 'Animali'], ['farmaci', 'Farmaci'], ['libri', 'Libri']
+  ['tutto', T('Tutto')], ['alimenti', T('Alimenti')], ['cosmetici', T('Cosmetici')], ['animali', T('Animali')], ['farmaci', T('Farmaci')], ['libri', T('Libri')]
 ];
 var FONTE_CAT = { alimenti: FONTI_OFF[0], cosmetici: FONTI_OFF[1], animali: FONTI_OFF[2] };
 var C = { q: '', cat: 'tutto', ris: {}, giro: 0 };
@@ -15,9 +15,9 @@ function dataIt(iso) {
 
 // ---------- vista ----------
 function vistaCerca() {
-  return '<div class="testa"><h1>Cerca</h1></div>' +
-    '<form class="cerca" id="f-cerca">' + I('cerca') + '<input id="q-cerca" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nome, codice a barre o AIC" value="' + h(C.q) + '">' +
-    (C.q ? '<button type="button" class="tb" style="width:36px;height:36px" data-a="cerca-pulisci" aria-label="Cancella">' + I('chiudi') + '</button>' : '') + '</form>' +
+  return '<div class="testa"><h1>' + T('Cerca') + '</h1></div>' +
+    '<form class="cerca" id="f-cerca">' + I('cerca') + '<input id="q-cerca" type="search" enterkeyhint="search" autocomplete="off" placeholder="' + T('Nome, codice a barre o AIC') + '" value="' + h(C.q) + '">' +
+    (C.q ? '<button type="button" class="tb" style="width:36px;height:36px" data-a="cerca-pulisci" aria-label="' + T('Cancella') + '">' + I('chiudi') + '</button>' : '') + '</form>' +
     '<div class="chips piccole" style="margin-bottom:6px">' + CATEGORIE.map(function (c) {
       return '<button class="chip' + (C.cat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + c[1] + '</button>';
     }).join('') + '</div>' +
@@ -32,13 +32,13 @@ function htmlRisultati() {
   ordine.forEach(function (k) {
     var r = C.ris[k];
     if (!r) return;
-    var nome = { farmaci: 'Farmaci', alimenti: 'Alimenti', cosmetici: 'Cosmetici', animali: 'Animali', libri: 'Libri' }[k];
+    var nome = { farmaci: T('Farmaci'), alimenti: T('Alimenti'), cosmetici: T('Cosmetici'), animali: T('Animali'), libri: T('Libri') }[k];
     var n = r.stato === 'ok' ? ' · ' + r.l.length + (r.altri ? '+' : '') : '';
     h1 += '<div class="etichetta">' + nome + n + '</div>';
     if (r.stato === 'carica') { h1 += '<div class="righe"><div class="riga"><div class="carica"></div><span class="t"><small>' + h(r.fonte || '') + '</small></span></div></div>'; return; }
     if (r.stato === 'manca') { h1 += bloccoScaricaFarmaci(); return; }
     if (r.stato === 'errore') { h1 += '<div class="avviso">' + I('avviso') + '<span>' + h(r.msg) + '</span></div>'; return; }
-    if (!r.l.length) { h1 += '<div class="vuoto" style="padding:10px 0">Nessun risultato</div>'; return; }
+    if (!r.l.length) { h1 += '<div class="vuoto" style="padding:10px 0">' + T('Nessun risultato') + '</div>'; return; }
     h1 += '<div class="righe">' + r.l.map(rigaRisultato(k)).join('') + '</div>';
     if (k === 'farmaci') h1 += '<div class="prod-fonte"><span>' + h(fonteFarmaci()) + '</span></div>';
     else if (r.fonte) h1 += '<div class="prod-fonte"><span>' + h(r.fonte) + '</span></div>';
@@ -61,22 +61,22 @@ function aggiornaRisultati() { var x = $('#ris-cerca'); if (x && S.scheda === 'c
 
 // ---------- ricerca ----------
 function cercaTestoOff(fonte, q) {
-  var url = fonte[0] + '/cgi/search.pl?search_terms=' + encodeURIComponent(q) + '&search_simple=1&action=process&json=1&page_size=20&lc=it' +
-    '&fields=code,product_name,product_name_it,brands,quantity,image_front_small_url,nutriscore_grade';
+  var url = fonte[0] + '/cgi/search.pl?search_terms=' + encodeURIComponent(q) + '&search_simple=1&action=process&json=1&page_size=20&lc=' + LINGUA +
+    '&fields=code,product_name,product_name_' + LINGUA + ',brands,quantity,image_front_small_url,nutriscore_grade';
   return fetch(url).then(function (r) {
-    if (r.status === 429) throw new Error('Troppe ricerche: riprova tra un minuto');
-    if (!r.ok) throw new Error('Ricerca non riuscita (' + r.status + ')');
+    if (r.status === 429) throw new Error(T('Troppe ricerche: riprova tra un minuto'));
+    if (!r.ok) throw new Error(T('Ricerca non riuscita') + ' (' + r.status + ')');
     return r.json();
   }).then(function (j) {
-    var l = (j.products || []).filter(function (p) { return p.code && (p.product_name_it || p.product_name); }).map(function (p) {
-      return { codice: p.code, nome: p.product_name_it || p.product_name, marca: String(p.brands || '').split(',')[0].trim(), quantita: p.quantity || '', img: p.image_front_small_url || '', ns: String(p.nutriscore_grade || '').toLowerCase() };
+    var l = (j.products || []).filter(function (p) { return p.code && (p['product_name_' + LINGUA] || p.product_name); }).map(function (p) {
+      return { codice: p.code, nome: p['product_name_' + LINGUA] || p.product_name, marca: String(p.brands || '').split(',')[0].trim(), quantita: p.quantity || '', img: p.image_front_small_url || '', ns: String(p.nutriscore_grade || '').toLowerCase() };
     });
     return { l: l, altri: (j.count || 0) > l.length };
   });
 }
 function cercaLibri(q) {
   return fetch('https://openlibrary.org/search.json?limit=15&fields=key,title,author_name,first_publish_year,cover_i&q=' + encodeURIComponent(q)).then(function (r) {
-    if (!r.ok) throw new Error('Ricerca non riuscita (' + r.status + ')');
+    if (!r.ok) throw new Error(T('Ricerca non riuscita') + ' (' + r.status + ')');
     return r.json();
   }).then(function (j) {
     return { l: (j.docs || []).map(function (d) {
@@ -115,7 +115,7 @@ function eseguiRicerca() {
     }, function (e) {
       if (giro !== C.giro) return;
       if (e && e.code === 'manca') { C.ris[k] = { stato: 'manca' }; aggiornaRisultati(); return; }
-      C.ris[k] = { stato: 'errore', msg: e && e.message && !/fetch|network|Failed/i.test(e.message) ? e.message : 'Nessuna connessione a Internet' };
+      C.ris[k] = { stato: 'errore', msg: e && e.message && !/fetch|network|Failed/i.test(e.message) ? e.message : T('Nessuna connessione a Internet') };
       aggiornaRisultati();
     });
   });
@@ -126,39 +126,39 @@ function fonteFarmaci() {
   return p.nome + (m && m.fonte ? ' · ' + m.fonte + ' · ' + m.licenza : '') + (m && m.aggiornato ? ' · ' + dataIt(m.aggiornato) : '');
 }
 function bloccoScaricaFarmaci() {
-  return '<div class="scheda-prodotto"><div><b>' + h(Farmaci.info().nome) + '</b><small>Elenco dei farmaci</small></div>' +
-    '<button class="btn acc" style="margin-left:auto" data-a="farmaci-scarica">' + I('salva') + 'Scarica</button></div>';
+  return '<div class="scheda-prodotto"><div><b>' + h(Farmaci.info().nome) + '</b><small>' + T('Elenco dei farmaci') + '</small></div>' +
+    '<button class="btn acc" style="margin-left:auto" data-a="farmaci-scarica">' + I('salva') + T('Scarica') + '</button></div>';
 }
 function scaricaFarmaci(bottone) {
   if (bottone) { bottone.disabled = true; bottone.innerHTML = '<span class="carica" style="width:18px;height:18px;border-width:2px"></span>'; }
   return Farmaci.aggiorna(true).then(function () {
-    avviso('Elenco dei farmaci scaricato');
+    avviso(T('Elenco dei farmaci scaricato'));
     if (C.q.trim()) eseguiRicerca(); else aggiornaRisultati();
-  }, function () { avviso('Nessuna connessione a Internet'); if (bottone) { bottone.disabled = false; bottone.innerHTML = I('salva') + 'Scarica'; } });
+  }, function () { avviso(T('Nessuna connessione a Internet')); if (bottone) { bottone.disabled = false; bottone.innerHTML = I('salva') + T('Scarica'); } });
 }
 
 // ---------- pagine ----------
 function testaPagina(titolo, extra) {
-  return '<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>' + h(titolo || '') + '</h2>' + (extra || '') + '</div>';
+  return '<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="' + T('Indietro') + '">' + I('indietro') + '</button><h2>' + h(titolo || '') + '</h2>' + (extra || '') + '</div>';
 }
 
 function htmlFarmaco(s) {
   var h1 = '<div class="farm">';
   h1 += '<div class="prod-testa"><span class="prod-noimg" style="color:var(--acc)">' + I('barre') + '</span><div><b>' + h(s.nome) + '</b><small>' + h(s.confezione) + '</small></div></div>';
-  if (s.stato !== 'autorizzata') h1 += '<div class="avviso">' + I('avviso') + '<span>' + (s.confezione ? 'Confezione ' : 'Farmaco ') + h(s.stato) + '</span></div>';
+  if (s.stato !== 'autorizzata') h1 += '<div class="avviso">' + I('avviso') + '<span>' + (s.confezione ? T('Confezione') : T('Farmaco')) + ' ' + h(T(s.stato)) + '</span></div>';
   h1 += '<div class="campi" style="margin-top:10px">' +
-    [[s.etichetta || 'Codice', s.mostrato, 1], ['Titolare', s.ditta], ['Forma', s.forma], ['Principi attivi', s.principi], ['ATC', s.atc, 1], ['Fornitura', s.fornitura]]
+    [[s.etichetta || 'Codice', s.mostrato, 1], [T('Titolare'), s.ditta], [T('Forma'), s.forma], [T('Principi attivi'), s.principi], ['ATC', s.atc, 1], [T('Fornitura'), s.fornitura]]
       .filter(function (r) { return r[1]; }).map(function (r) {
         return '<div class="campo"><span>' + h(r[0]) + '</span><b class="' + (r[2] ? 'mono' : '') + '">' + h(r[1]) + '</b></div>';
       }).join('') + '</div>';
   var tasti = [];
-  if (s.link.fi) tasti.push('<button class="btn" data-url="' + h(s.link.fi) + '">' + I('libro') + 'Foglio illustrativo</button>');
+  if (s.link.fi) tasti.push('<button class="btn" data-url="' + h(s.link.fi) + '">' + I('libro') + T('Foglio illustrativo') + '</button>');
   if (s.link.rcp) tasti.push('<button class="btn" data-url="' + h(s.link.rcp) + '">' + I('tabella') + (s.paese === 'ES' ? 'Ficha técnica' : 'RCP') + '</button>');
-  if (s.link.scheda) tasti.push('<button class="btn" data-url="' + h(s.link.scheda) + '">' + I('link') + 'Scheda ufficiale</button>');
-  if (s.code32) tasti.push('<button class="btn acc" data-code32="' + h(s.code32) + '">' + I('crea') + 'Crea Code 32</button>');
-  if (s.codice) tasti.push('<button class="btn" data-copia="' + h(s.codice) + '">' + I('copia') + 'Copia ' + h(s.etichetta || 'codice') + '</button>');
+  if (s.link.scheda) tasti.push('<button class="btn" data-url="' + h(s.link.scheda) + '">' + I('link') + T('Scheda ufficiale') + '</button>');
+  if (s.code32) tasti.push('<button class="btn acc" data-code32="' + h(s.code32) + '">' + I('crea') + T('Crea Code 32') + '</button>');
+  if (s.codice) tasti.push('<button class="btn" data-copia="' + h(s.codice) + '">' + I('copia') + T('Copia') + ' ' + h(s.etichetta || T('codice')) + '</button>');
   if (tasti.length) h1 += '<div class="griglia">' + tasti.join('') + '</div>';
-  if (s.altre.length) h1 += '<div class="etichetta">Altre confezioni · ' + s.altre.length + '</div><div class="righe">' + s.altre.map(function (x) {
+  if (s.altre.length) h1 += '<div class="etichetta">' + T('Altre confezioni') + ' · ' + s.altre.length + '</div><div class="righe">' + s.altre.map(function (x) {
     return '<button class="riga lunga" data-codfarm="' + h(x.codice) + '"><span class="t"><b>' + h(x.descr) + '</b><small class="mono">' + h(x.mostrato) + '</small></span></button>';
   }).join('') + '</div>';
   h1 += '<div class="prod-fonte"><span>' + h([s.fonte, s.licenza, s.aggiornato ? dataIt(s.aggiornato) : ''].filter(Boolean).join(' · ')) + '</span></div>';
@@ -166,29 +166,29 @@ function htmlFarmaco(s) {
 }
 
 function apriFarmaco(s) {
-  apriPagina(testaPagina('Farmaco') + htmlFarmaco(s), function (p) { p._farmaco = s; });
+  apriPagina(testaPagina(T('Farmaco')) + htmlFarmaco(s), function (p) { p._farmaco = s; });
 }
 function apriConfezioni(id, nome) {
   Farmaci.confezioni(id).then(function (l) {
     if (l.length === 1) return apriFarmaco(l[0]);
-    apriPagina(testaPagina(nome) + '<div class="etichetta">Confezioni · ' + l.length + '</div><div class="righe">' + l.map(function (s) {
-      return '<button class="riga lunga" data-codfarm="' + h(s.codice) + '"><span class="t"><b>' + h(s.confezione) + '</b><small>' + h(s.mostrato + ' · ' + s.stato) + '</small></span></button>';
+    apriPagina(testaPagina(nome) + '<div class="etichetta">' + T('Confezioni') + ' · ' + l.length + '</div><div class="righe">' + l.map(function (s) {
+      return '<button class="riga lunga" data-codfarm="' + h(s.codice) + '"><span class="t"><b>' + h(s.confezione) + '</b><small>' + h(s.mostrato + ' · ' + T(s.stato)) + '</small></span></button>';
     }).join('') + '</div>');
-  }, function () { avviso('Nessuna connessione a Internet'); });
+  }, function () { avviso(T('Nessuna connessione a Internet')); });
 }
 function apriProdottoCodice(codice) {
-  apriPagina(testaPagina('Prodotto', '<button class="tb" data-a="prodotto-salva" aria-label="Preferito">' + I('stella') + '</button>') +
+  apriPagina(testaPagina(T('Prodotto'), '<button class="tb" data-a="prodotto-salva" aria-label="' + T('Preferito') + '">' + I('stella') + '</button>') +
     '<div id="esito-ricerca"><div class="scheda-prodotto"><div class="carica"></div><div><small>Open Food Facts…</small></div></div></div>', function (p) { p._codice = codice; p._off = null; });
   cercaOff(codice).then(function (x) {
     var p = $('#pagina');
     if (p._codice !== codice) return;
-    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>Prodotto non trovato</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">Cerca nel web</button></div>');
+    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Prodotto non trovato') + '</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
     p._off = x;
     mostraEsito(htmlProdotto(x, S.imp.allergeni));
-  }, function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>Nessuna connessione a Internet</span></div>'); });
+  }, function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>'); });
 }
 function apriLibroIsbn(isbn) {
-  apriPagina(testaPagina('Libro') + '<div class="campi"><div class="campo"><span>ISBN</span><b class="mono">' + h(isbn) + '</b></div></div><div id="esito-ricerca"></div>');
+  apriPagina(testaPagina(T('Libro')) + '<div class="campi"><div class="campo"><span>ISBN</span><b class="mono">' + h(isbn) + '</b></div></div><div id="esito-ricerca"></div>');
   cercaLibro(isbn);
 }
 
@@ -230,24 +230,24 @@ document.addEventListener('click', function (ev) {
   var sp = t.closest('[data-scarica-paese]');
   if (sp) {
     sp.disabled = true; sp.innerHTML = '<span class="carica" style="width:18px;height:18px;border-width:2px"></span>';
-    Farmaci.aggiorna(true, sp.dataset.scaricaPaese).then(function () { var v = $('#pagina')._voce; if (v) apriVoce(v.id); }, function () { avviso('Nessuna connessione a Internet'); sp.disabled = false; sp.innerHTML = I('salva') + 'Scarica'; });
+    Farmaci.aggiorna(true, sp.dataset.scaricaPaese).then(function () { var v = $('#pagina')._voce; if (v) apriVoce(v.id); }, function () { avviso(T('Nessuna connessione a Internet')); sp.disabled = false; sp.innerHTML = I('salva') + T('Scarica'); });
     return;
   }
   var a = t.closest('[data-codfarm]');
-  if (a) { Farmaci.perCodice(a.dataset.codfarm).then(function (s) { if (s) { if (pile[pile.length - 1] === 'pagina') { $('#pagina').innerHTML = testaPagina('Farmaco') + htmlFarmaco(s); $('#pagina')._farmaco = s; $('#pagina').scrollTop = 0; } else apriFarmaco(s); } }); return; }
+  if (a) { Farmaci.perCodice(a.dataset.codfarm).then(function (s) { if (s) { if (pile[pile.length - 1] === 'pagina') { $('#pagina').innerHTML = testaPagina(T('Farmaco')) + htmlFarmaco(s); $('#pagina')._farmaco = s; $('#pagina').scrollTop = 0; } else apriFarmaco(s); } }); return; }
   var pr = t.closest('[data-prodotto]');
   if (pr) { apriProdottoCodice(pr.dataset.prodotto); return; }
   var c32 = t.closest('[data-code32]');
   if (c32) { creaCode32(c32.dataset.code32); return; }
   var cp = t.closest('[data-copia]');
-  if (cp) { Nativo.copia(cp.dataset.copia).then(function () { avviso('Copiato negli appunti'); }); return; }
+  if (cp) { Nativo.copia(cp.dataset.copia).then(function () { avviso(T('Copiato negli appunti')); }); return; }
   if (t.closest('[data-a="prodotto-salva"]')) {
     var p = $('#pagina');
     if (!p._off) return;
     var e = aggiungiLetto({ formato: /^\d{8}$/.test(p._codice) ? 'EAN-8' : 'EAN-13', testo: p._codice });
     e.origine = 'cercato'; e.preferito = true; e.off = p._off; salvaStoria();
     var b = t.closest('[data-a="prodotto-salva"]'); b.classList.add('on'); b.innerHTML = I('stella-piena');
-    avviso('Aggiunto ai preferiti');
+    avviso(T('Aggiunto ai preferiti'));
   }
 });
 // i link dei risultati dei libri e delle schede (fuori dalle pagine)

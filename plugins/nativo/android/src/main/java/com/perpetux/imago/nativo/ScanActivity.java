@@ -87,6 +87,13 @@ public class ScanActivity extends ComponentActivity {
     private boolean suono, vibrazione;
     private final java.util.HashSet<String> ignora = new java.util.HashSet<>();
     private android.media.ToneGenerator tono;
+    private String testoContinua;
+
+    /** Testi dell'interfaccia nella lingua dell'app (passati da ImagoPlugin come "testo_…"). */
+    private String testo(String k, String predefinito) {
+        String t = getIntent().getStringExtra("testo_" + k);
+        return t == null || t.isEmpty() ? predefinito : t;
+    }
     private boolean pizzicato;
 
     @Override
@@ -95,6 +102,7 @@ public class ScanActivity extends ComponentActivity {
         continuo = getIntent().getBooleanExtra("continuo", false);
         suono = getIntent().getBooleanExtra("suono", false);
         vibrazione = getIntent().getBooleanExtra("vibra", true);
+        testoContinua = testo("continua", "Scansione continua");
         ArrayList<String> ign = getIntent().getStringArrayListExtra("ignora");
         if (ign != null) ignora.addAll(ign);
         esecutore = Executors.newSingleThreadExecutor();
@@ -150,10 +158,10 @@ public class ScanActivity extends ComponentActivity {
         FrameLayout su = new FrameLayout(this);
         TextView chiudi = tondo("✕");
         chiudi.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        chiudi.setContentDescription("Chiudi");
+        chiudi.setContentDescription(testo("chiudi", "Chiudi"));
         chiudi.setOnClickListener(v -> concludi());
         su.addView(chiudi, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START));
-        tastoTorcia = tondo("Torcia");
+        tastoTorcia = tondo(testo("torcia", "Torcia"));
         tastoTorcia.setPadding(dp(16), 0, dp(16), 0);
         tastoTorcia.setOnClickListener(v -> cambiaTorcia());
         su.addView(tastoTorcia, new FrameLayout.LayoutParams(-2, dp(48), Gravity.END));
@@ -189,7 +197,7 @@ public class ScanActivity extends ComponentActivity {
         conteggio.setTextColor(INK);
         conteggio.setTypeface(Typeface.DEFAULT_BOLD);
         conteggio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        conteggio.setText("Scansione continua · 0");
+        conteggio.setText(testoContinua + " · 0");
         ultimo = new TextView(this);
         ultimo.setTextColor(0xFF6F675C);
         ultimo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -199,7 +207,7 @@ public class ScanActivity extends ComponentActivity {
         testi.addView(ultimo);
         schedaSerie.addView(testi, new LinearLayout.LayoutParams(0, -2, 1));
         TextView fine = new TextView(this);
-        fine.setText("Fine");
+        fine.setText(testo("fatto", "Fine"));
         fine.setTextColor(Color.WHITE);
         fine.setTypeface(Typeface.DEFAULT_BOLD);
         fine.setGravity(Gravity.CENTER);
@@ -346,7 +354,7 @@ public class ScanActivity extends ComponentActivity {
         }
         if (!nuovi) return;
         vibra();
-        if (continuo) conteggio.setText("Scansione continua · " + letti.size());
+        if (continuo) conteggio.setText(testoContinua + " · " + letti.size());
         else concludi();
     }
 
@@ -372,7 +380,7 @@ public class ScanActivity extends ComponentActivity {
         if (!nuovi) return;
         vibra();
         if (continuo) {
-            conteggio.setText("Scansione continua · " + letti.size());
+            conteggio.setText(testoContinua + " · " + letti.size());
         } else {
             concludi();
         }

@@ -1,4 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>Prove Imago</title>
+<script>window.IMAGO_LINGUA = "it";</script>
+<script src="../www/js/lingua.js"></script>
 <script src="../www/vendor/bwip-js-min.js"></script>
 <script src="../www/js/interpreta.js"></script>
 <script src="../www/js/crea.js"></script>
@@ -73,7 +75,7 @@ prova('valuta: Nutri-Score E, additivo senza rischio', function () { var v = val
 prova('valuta: A bio senza additivi', function () { var v = valutaProdotto({ nutriscore_grade: 'a', additives_tags: [], labels_tags: ['en:organic', 'en:eu-organic'] }); return v.v === 100 || v; });
 prova('valuta: additivo a rischio alto limita a 49', function () { var v = valutaProdotto({ nutriscore_grade: 'a', additives_tags: ['en:e250'], labels_tags: [] }); return v.v === 49 && v.alto === 1 || v; });
 prova('valuta: senza Nutri-Score nessuna valutazione', function () { return valutaProdotto({ nutriscore_grade: 'unknown' }) === null; });
-prova('additivi: nomi in italiano', function () { return OFF_ADD.e250.n === 'Nitrito di sodio' && OFF_ADD.e250.r === 2; });
+prova('additivi: nomi in italiano', function () { return nl(OFF_ADD.e250.n) === 'Nitrito di sodio' && OFF_ADD.e250.r === 2; });
 prova('allergeni: nomi', function () { return nomeAllergene('en:gluten') === 'Glutine' || nomeAllergene('en:gluten'); });
 prova('scheda: allergene scelto in evidenza', function () { var x = htmlProdotto({ p: { product_name: 'A', allergens_tags: ['en:milk'], nutriscore_grade: 'c' }, tipo: 'cibo', fonte: 'Open Food Facts', sito: 'https://x', codice: '1' }, ['en:milk']); return /Contiene latte/.test(x) || x; });
 // bwip

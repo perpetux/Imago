@@ -24,13 +24,13 @@ var AI = {
   '8003': [0, 30, 'GRAI'], '8004': [0, 30, 'GIAI'], '8006': [18, 18, 'ITIP'], '8017': [18, 18, 'GSRN fornitore'],
   '8018': [18, 18, 'GSRN destinatario'], '8020': [0, 25, 'Riferimento pagamento'], '8200': [0, 70, 'URL del prodotto']
 };
-for (var n = 90; n <= 99; n++) AI[String(n)] = [0, 90, 'Dato interno ' + n];
+for (var n = 90; n <= 99; n++) AI[String(n)] = [0, 90, 'Dato interno', 0, 0, n];
 // misure 31xx–36xx: 4 cifre, l'ultima è il numero di decimali, 6 cifre di valore
 var MISURE = {
   '310': 'Peso netto (kg)', '311': 'Lunghezza (m)', '312': 'Larghezza (m)', '313': 'Altezza (m)', '314': 'Superficie (m²)',
   '315': 'Volume netto (l)', '316': 'Volume netto (m³)', '330': 'Peso lordo (kg)', '331': 'Lunghezza logistica (m)',
   '332': 'Larghezza logistica (m)', '333': 'Altezza logistica (m)', '334': 'Superficie logistica (m²)',
-  '335': 'Volume lordo (l)', '336': 'Volume logistico (m³)', '390': 'Importo', '391': 'Importo con valuta',
+  '335': 'Volume lordo (l)', '336': 'Volume logistico (m³)', '390': T('Importo'), '391': 'Importo con valuta',
   '392': 'Prezzo', '393': 'Prezzo con valuta'
 };
 
@@ -68,7 +68,7 @@ function dataGs1(v) {
 }
 
 var MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-function dataBreve(d) { return d.getDate() + ' ' + MESI[d.getMonth()] + ' ' + d.getFullYear(); }
+function dataBreve(d) { return d.toLocaleDateString(typeof LOCALE !== 'undefined' ? LOCALE : 'it-IT', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', ''); }
 
 /** Analizza una stringa GS1 (con separatori GS o con le parentesi). Restituisce null se non è GS1. */
 function analizzaGs1(testo) {
@@ -107,7 +107,7 @@ function analizzaGs1(testo) {
 }
 
 function campo(a, v) {
-  var d = a.d, c = { ai: a.k, nome: d[2], valore: v, mostra: v };
+  var d = a.d, c = { ai: a.k, nome: T(d[2]) + (d[5] ? ' ' + d[5] : ''), valore: v, mostra: v };
   if (d[3] === 'gtin') { c.valido = controllaGtin(v); }
   if (d[3] === 'data' || d[3] === 'scadenza') {
     if (/^\d{6}$/.test(v)) {
@@ -119,10 +119,10 @@ function campo(a, v) {
   }
   if (d[3] === 'misura' || d[3] === 'importo') {
     var x = +v / Math.pow(10, d[4]);
-    c.mostra = x.toLocaleString('it-IT', { maximumFractionDigits: d[4] });
+    c.mostra = x.toLocaleString(LOCALE, { maximumFractionDigits: d[4] });
   }
   if (d[3] === 'importoValuta') {
-    c.mostra = (+v.slice(3) / Math.pow(10, d[4])).toLocaleString('it-IT', { minimumFractionDigits: d[4] }) + ' (valuta ' + v.slice(0, 3) + ')';
+    c.mostra = (+v.slice(3) / Math.pow(10, d[4])).toLocaleString(LOCALE, { minimumFractionDigits: d[4] }) + ' (' + T('valuta') + ' ' + v.slice(0, 3) + ')';
   }
   return c;
 }
@@ -194,12 +194,12 @@ function controllaLink(url) {
   try {
     var u = new URL(url);
     host = u.hostname;
-    if (/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*\\/i.test(url)) avvisi.push('Il dominio termina in anticipo con una barra rovesciata. Il dominio reale è: ' + host);
-    if (/(^|\.)xn--/.test(host)) avvisi.push('Il dominio contiene caratteri internazionali che possono imitare un altro dominio');
-    if (u.protocol === 'http:') avvisi.push('La connessione non è cifrata');
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) avvisi.push('Il collegamento punta a un indirizzo IP invece che a un dominio');
-    if (u.username || u.password) avvisi.push('La parte prima della @ non è il dominio. Il dominio reale è: ' + host);
-    if (/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|ow\.ly|cutt\.ly|rb\.gy|buff\.ly|shorturl\.at|t\.ly|s\.id)$/i.test(host)) avvisi.push('Un servizio di URL brevi nasconde la destinazione reale');
+    if (/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*\\/i.test(url)) avvisi.push(T('Il dominio termina in anticipo con una barra rovesciata. Il dominio reale è:') + ' ' + host);
+    if (/(^|\.)xn--/.test(host)) avvisi.push(T('Il dominio contiene caratteri internazionali che possono imitare un altro dominio'));
+    if (u.protocol === 'http:') avvisi.push(T('La connessione non è cifrata'));
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) avvisi.push(T('Il collegamento punta a un indirizzo IP invece che a un dominio'));
+    if (u.username || u.password) avvisi.push(T('La parte prima della @ non è il dominio. Il dominio reale è:') + ' ' + host);
+    if (/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|ow\.ly|cutt\.ly|rb\.gy|buff\.ly|shorturl\.at|t\.ly|s\.id)$/i.test(host)) avvisi.push(T('Un servizio di URL brevi nasconde la destinazione reale'));
   } catch (e) { }
   return { host: host, avvisi: avvisi };
 }
@@ -235,7 +235,7 @@ function controllaIban(iban) {
 }
 function ibanBello(s) { return s.replace(/\s/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim(); }
 
-function euro(x) { return x.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }); }
+function euro(x) { return x.toLocaleString(LOCALE, { style: 'currency', currency: 'EUR' }); }
 
 /**
  * Interpreta un codice letto. Restituisce:
@@ -243,17 +243,17 @@ function euro(x) { return x.toLocaleString('it-IT', { style: 'currency', currenc
  */
 function interpreta(codice) {
   var t = codice.testo || '', f = codice.formato || '';
-  var r = { tipo: 'testo', titolo: 'Testo', campi: [], azioni: [], avvisi: [] };
+  var r = { tipo: 'testo', titolo: T('Testo'), campi: [], azioni: [], avvisi: [] };
   var tl = t.trim(), su = tl.toUpperCase();
 
   // prodotti
   if (/^(EAN-13|EAN-8|UPC-A|UPC-E)$/.test(f) && /^\d+$/.test(tl)) {
     var isbn = /^97[89]/.test(tl) && tl.length === 13;
     r.tipo = isbn ? 'libro' : 'prodotto';
-    r.titolo = isbn ? 'Libro (ISBN)' : 'Prodotto';
+    r.titolo = isbn ? T('Libro (ISBN)') : T('Prodotto');
     r.campi.push({ nome: isbn ? 'ISBN' : f, valore: tl, mono: true });
-    if (!controllaGtin(tl)) r.avvisi.push('Cifra di controllo non valida');
-    r.azioni.push({ id: isbn ? 'cercaLibro' : 'cercaProdotto', nome: isbn ? 'Cerca libro' : 'Cerca prodotto', dati: tl });
+    if (!controllaGtin(tl)) r.avvisi.push(T('Cifra di controllo non valida'));
+    r.azioni.push({ id: isbn ? 'cercaLibro' : 'cercaProdotto', nome: isbn ? T('Cerca libro') : T('Cerca prodotto'), dati: tl });
     return r;
   }
 
@@ -261,10 +261,10 @@ function interpreta(codice) {
   if (f === 'Code 39' || f === 'Code 32') {
     var aic = codice32(tl);
     if (aic) {
-      r.tipo = 'farmaco'; r.titolo = 'Farmaco (Code 32)';
-      r.campi.push({ nome: 'Codice AIC', valore: 'A' + aic, mono: true, evidenza: true });
-      if (!controlloCode32(aic)) r.avvisi.push('Cifra di controllo non valida');
-      r.azioni.push({ id: 'copia', nome: 'Copia codice AIC', dati: aic });
+      r.tipo = 'farmaco'; r.titolo = T('Farmaco (Code 32)');
+      r.campi.push({ nome: T('Codice AIC'), valore: 'A' + aic, mono: true, evidenza: true });
+      if (!controlloCode32(aic)) r.avvisi.push(T('Cifra di controllo non valida'));
+      r.azioni.push({ id: 'copia', nome: T('Copia codice AIC'), dati: aic });
       return r;
     }
   }
@@ -280,13 +280,13 @@ function interpreta(codice) {
     r.gs1 = g;
     g.campi.forEach(function (c) {
       r.campi.push({ nome: c.nome, ai: c.ai, valore: c.mostra, mono: c.ai === '01' || c.ai === '00' || c.ai === '02', scaduto: c.scaduto });
-      if (c.valido === false) r.avvisi.push('GTIN con cifra di controllo non valida');
-      if (c.scaduto) r.avvisi.push('Prodotto scaduto');
+      if (c.valido === false) r.avvisi.push(T('GTIN con cifra di controllo non valida'));
+      if (c.scaduto) r.avvisi.push(T('Prodotto scaduto'));
     });
-    if (g.resto) r.avvisi.push('Parte non riconosciuta: ' + g.resto);
+    if (g.resto) r.avvisi.push(T('Parte non riconosciuta:') + ' ' + g.resto);
     var gt = g.campi.filter(function (c) { return c.ai === '01'; })[0];
-    if (gt) r.azioni.push({ id: 'cercaProdotto', nome: 'Cerca prodotto', dati: gt.valore.replace(/^0+(?=\d{8,13}$)/, '') });
-    if (/^https?:/i.test(tl)) r.azioni.unshift({ id: 'apri', nome: 'Apri', dati: tl });
+    if (gt) r.azioni.push({ id: 'cercaProdotto', nome: T('Cerca prodotto'), dati: gt.valore.replace(/^0+(?=\d{8,13}$)/, '') });
+    if (/^https?:/i.test(tl)) r.azioni.unshift({ id: 'apri', nome: T('Apri'), dati: tl });
     return r;
   }
 
@@ -294,13 +294,13 @@ function interpreta(codice) {
   if (su.indexOf('WIFI:') === 0) {
     var w = proprieta(tl.slice(5), ';');
     var prot = (w.T || 'nopass').toUpperCase();
-    r.tipo = 'wifi'; r.titolo = 'Rete Wi-Fi';
-    r.campi.push({ nome: 'Rete', valore: w.S || '' });
-    if (w.P) r.campi.push({ nome: 'Password', valore: w.P, mono: true });
-    r.campi.push({ nome: 'Protezione', valore: prot === 'NOPASS' || !w.P ? 'Nessuna' : prot });
-    if (/^true$/i.test(w.H || '')) r.campi.push({ nome: 'Rete nascosta', valore: 'Sì' });
-    r.azioni.push({ id: 'wifi', nome: 'Connetti al Wi-Fi', dati: { ssid: w.S || '', password: w.P || '', protezione: prot === 'NOPASS' ? 'nopass' : prot, nascosta: /^true$/i.test(w.H || '') } });
-    if (w.P) r.azioni.push({ id: 'copia', nome: 'Copia password', dati: w.P });
+    r.tipo = 'wifi'; r.titolo = T('Rete Wi-Fi');
+    r.campi.push({ nome: T('Rete'), valore: w.S || '' });
+    if (w.P) r.campi.push({ nome: T('Password'), valore: w.P, mono: true });
+    r.campi.push({ nome: T('Protezione'), valore: prot === 'NOPASS' || !w.P ? T('Nessuna') : prot });
+    if (/^true$/i.test(w.H || '')) r.campi.push({ nome: T('Rete nascosta'), valore: T('Sì') });
+    r.azioni.push({ id: 'wifi', nome: T('Connetti al Wi-Fi'), dati: { ssid: w.S || '', password: w.P || '', protezione: prot === 'NOPASS' ? 'nopass' : prot, nascosta: /^true$/i.test(w.H || '') } });
+    if (w.P) r.azioni.push({ id: 'copia', nome: T('Copia password'), dati: w.P });
     return r;
   }
 
@@ -322,13 +322,13 @@ function interpreta(codice) {
   if (su.indexOf('BEGIN:VEVENT') >= 0) {
     var ev = righeVcard(tl.slice(su.indexOf('BEGIN:VEVENT'))), p1 = function (k) { return (ev[k] || [])[0] || ''; };
     var ini = dataIcs(p1('DTSTART')), fin = dataIcs(p1('DTEND'));
-    r.tipo = 'evento'; r.titolo = 'Evento';
-    r.campi.push({ nome: 'Titolo', valore: p1('SUMMARY') });
-    if (ini) r.campi.push({ nome: 'Inizio', valore: dataOra(ini.ms, ini.giorno) });
-    if (fin) r.campi.push({ nome: 'Fine', valore: dataOra(fin.ms, fin.giorno) });
-    if (p1('LOCATION')) r.campi.push({ nome: 'Luogo', valore: p1('LOCATION') });
-    if (p1('DESCRIPTION')) r.campi.push({ nome: 'Note', valore: p1('DESCRIPTION') });
-    r.azioni.push({ id: 'evento', nome: 'Aggiungi al calendario', dati: { titolo: p1('SUMMARY'), luogo: p1('LOCATION'), descrizione: p1('DESCRIPTION'), inizio: ini && ini.ms, fine: fin && fin.ms, tuttoIlGiorno: !!(ini && ini.giorno) } });
+    r.tipo = 'evento'; r.titolo = T('Evento');
+    r.campi.push({ nome: T('Titolo'), valore: p1('SUMMARY') });
+    if (ini) r.campi.push({ nome: T('Inizio'), valore: dataOra(ini.ms, ini.giorno) });
+    if (fin) r.campi.push({ nome: T('Fine'), valore: dataOra(fin.ms, fin.giorno) });
+    if (p1('LOCATION')) r.campi.push({ nome: T('Luogo'), valore: p1('LOCATION') });
+    if (p1('DESCRIPTION')) r.campi.push({ nome: T('Note'), valore: p1('DESCRIPTION') });
+    r.azioni.push({ id: 'evento', nome: T('Aggiungi al calendario'), dati: { titolo: p1('SUMMARY'), luogo: p1('LOCATION'), descrizione: p1('DESCRIPTION'), inizio: ini && ini.ms, fine: fin && fin.ms, tuttoIlGiorno: !!(ini && ini.giorno) } });
     return r;
   }
 
@@ -336,52 +336,52 @@ function interpreta(codice) {
   var righe = t.split(/\r?\n/);
   if (righe[0] === 'BCD' && righe[3] === 'SCT') {
     var imp = (righe[7] || '').replace(/^EUR/, '');
-    r.tipo = 'bonifico'; r.titolo = 'Bonifico SEPA';
-    r.campi.push({ nome: 'Beneficiario', valore: righe[5] || '' });
+    r.tipo = 'bonifico'; r.titolo = T('Bonifico SEPA');
+    r.campi.push({ nome: T('Beneficiario'), valore: righe[5] || '' });
     r.campi.push({ nome: 'IBAN', valore: ibanBello(righe[6] || ''), mono: true });
     if (righe[4]) r.campi.push({ nome: 'BIC', valore: righe[4], mono: true });
-    if (imp) r.campi.push({ nome: 'Importo', valore: euro(+imp), evidenza: true });
+    if (imp) r.campi.push({ nome: T('Importo'), valore: euro(+imp), evidenza: true });
     var causale = righe[10] || righe[9] || '';
-    if (causale) r.campi.push({ nome: righe[9] && !righe[10] ? 'Riferimento' : 'Causale', valore: causale });
-    if (!controllaIban(righe[6] || '')) r.avvisi.push('IBAN non valido');
-    r.azioni.push({ id: 'copia', nome: 'Copia IBAN', dati: (righe[6] || '').replace(/\s/g, '') });
-    if (imp) r.azioni.push({ id: 'copia', nome: 'Copia importo', dati: (+imp).toFixed(2).replace('.', ',') });
+    if (causale) r.campi.push({ nome: righe[9] && !righe[10] ? T('Riferimento') : T('Causale'), valore: causale });
+    if (!controllaIban(righe[6] || '')) r.avvisi.push(T('IBAN non valido'));
+    r.azioni.push({ id: 'copia', nome: T('Copia IBAN'), dati: (righe[6] || '').replace(/\s/g, '') });
+    if (imp) r.azioni.push({ id: 'copia', nome: T('Copia importo'), dati: (+imp).toFixed(2).replace('.', ',') });
     return r;
   }
 
   // avviso pagoPA
   if (su.indexOf('PAGOPA|') === 0) {
     var pp = tl.split('|');
-    r.tipo = 'pagopa'; r.titolo = 'Avviso pagoPA';
-    r.campi.push({ nome: 'Codice avviso', valore: (pp[2] || '').replace(/(\d{4})(?=\d)/g, '$1 '), mono: true });
-    r.campi.push({ nome: 'Codice fiscale ente', valore: pp[3] || '', mono: true });
-    if (pp[4]) r.campi.push({ nome: 'Importo', valore: euro(+pp[4] / 100), evidenza: true });
-    r.azioni.push({ id: 'copia', nome: 'Copia codice', dati: pp[2] || '' });
+    r.tipo = 'pagopa'; r.titolo = T('Avviso pagoPA');
+    r.campi.push({ nome: T('Codice avviso'), valore: (pp[2] || '').replace(/(\d{4})(?=\d)/g, '$1 '), mono: true });
+    r.campi.push({ nome: T('Codice fiscale ente'), valore: pp[3] || '', mono: true });
+    if (pp[4]) r.campi.push({ nome: T('Importo'), valore: euro(+pp[4] / 100), evidenza: true });
+    r.azioni.push({ id: 'copia', nome: T('Copia codice'), dati: pp[2] || '' });
     return r;
   }
 
   // posizione
   var geo = /^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/i.exec(tl);
   if (geo) {
-    r.tipo = 'posizione'; r.titolo = 'Posizione';
-    r.campi.push({ nome: 'Coordinate', valore: geo[1] + ', ' + geo[2], mono: true });
-    r.azioni.push({ id: 'apri', nome: 'Apri mappa', dati: tl });
+    r.tipo = 'posizione'; r.titolo = T('Posizione');
+    r.campi.push({ nome: T('Coordinate'), valore: geo[1] + ', ' + geo[2], mono: true });
+    r.azioni.push({ id: 'apri', nome: T('Apri mappa'), dati: tl });
     return r;
   }
 
   // telefono, SMS, email
   if (/^tel:/i.test(tl)) {
-    r.tipo = 'telefono'; r.titolo = 'Telefono';
-    r.campi.push({ nome: 'Numero', valore: tl.slice(4), mono: true });
-    r.azioni.push({ id: 'apri', nome: 'Chiama', dati: tl });
+    r.tipo = 'telefono'; r.titolo = T('Telefono');
+    r.campi.push({ nome: T('Numero'), valore: tl.slice(4), mono: true });
+    r.azioni.push({ id: 'apri', nome: T('Chiama'), dati: tl });
     return r;
   }
   var sms = /^(?:smsto|sms):([^:?]*)(?:[:?](?:body=)?(.*))?$/i.exec(tl);
   if (sms) {
     r.tipo = 'sms'; r.titolo = 'SMS';
-    r.campi.push({ nome: 'Numero', valore: sms[1], mono: true });
-    if (sms[2]) r.campi.push({ nome: 'Testo', valore: decodeURIComponent(sms[2]) });
-    r.azioni.push({ id: 'apri', nome: 'Invia SMS', dati: 'smsto:' + sms[1] + (sms[2] ? '?body=' + encodeURIComponent(decodeURIComponent(sms[2])) : '') });
+    r.campi.push({ nome: T('Numero'), valore: sms[1], mono: true });
+    if (sms[2]) r.campi.push({ nome: T('Testo'), valore: decodeURIComponent(sms[2]) });
+    r.azioni.push({ id: 'apri', nome: T('Invia SMS'), dati: 'smsto:' + sms[1] + (sms[2] ? '?body=' + encodeURIComponent(decodeURIComponent(sms[2])) : '') });
     return r;
   }
   if (/^mailto:/i.test(tl) || su.indexOf('MATMSG:') === 0) {
@@ -395,9 +395,9 @@ function interpreta(codice) {
     }
     r.tipo = 'email'; r.titolo = 'Email';
     r.campi.push({ nome: 'A', valore: to });
-    if (sub) r.campi.push({ nome: 'Oggetto', valore: sub });
-    if (body) r.campi.push({ nome: 'Testo', valore: body });
-    r.azioni.push({ id: 'apri', nome: 'Invia email', dati: 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body) });
+    if (sub) r.campi.push({ nome: T('Oggetto'), valore: sub });
+    if (body) r.campi.push({ nome: T('Testo'), valore: body });
+    r.azioni.push({ id: 'apri', nome: T('Invia email'), dati: 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body) });
     return r;
   }
 
@@ -405,37 +405,37 @@ function interpreta(codice) {
   if (/^https?:\/\/\S+$/i.test(tl) || /^www\.\S+\.\S+$/i.test(tl)) {
     var url = /^www\./i.test(tl) ? 'https://' + tl : tl;
     var cl = controllaLink(url);
-    r.tipo = 'link'; r.titolo = 'Link';
+    r.tipo = 'link'; r.titolo = T('Link');
     r.host = cl.host;
-    r.campi.push({ nome: 'Sito', valore: cl.host, evidenza: true });
-    r.campi.push({ nome: 'Indirizzo', valore: url, mono: true });
+    r.campi.push({ nome: T('Sito'), valore: cl.host, evidenza: true });
+    r.campi.push({ nome: T('Indirizzo'), valore: url, mono: true });
     r.avvisi = cl.avvisi;
-    r.azioni.push({ id: 'apri', nome: 'Apri', dati: url });
+    r.azioni.push({ id: 'apri', nome: T('Apri'), dati: url });
     return r;
   }
   if (/^[a-z][a-z0-9+.-]*:\S+$/i.test(tl) && !/\s/.test(tl)) {
-    r.tipo = 'uri'; r.titolo = 'Collegamento';
-    r.campi.push({ nome: 'Indirizzo', valore: tl, mono: true });
-    r.azioni.push({ id: 'apri', nome: 'Apri', dati: tl });
+    r.tipo = 'uri'; r.titolo = T('Collegamento');
+    r.campi.push({ nome: T('Indirizzo'), valore: tl, mono: true });
+    r.azioni.push({ id: 'apri', nome: T('Apri'), dati: tl });
     return r;
   }
 
-  if (!t && codice.grezzo) { r.titolo = 'Dati binari'; r.campi.push({ nome: 'Byte', valore: atob(codice.grezzo).length }); }
+  if (!t && codice.grezzo) { r.titolo = T('Dati binari'); r.campi.push({ nome: T('Byte'), valore: atob(codice.grezzo).length }); }
   return r;
 }
 
 function contatto(r, c) {
-  r.tipo = 'contatto'; r.titolo = 'Contatto';
-  if (c.nome) r.campi.push({ nome: 'Nome', valore: c.nome });
-  if (c.azienda) r.campi.push({ nome: 'Azienda', valore: c.azienda });
-  if (c.ruolo) r.campi.push({ nome: 'Ruolo', valore: c.ruolo });
-  if (c.telefono) r.campi.push({ nome: 'Telefono', valore: c.telefono, mono: true });
-  if (c.telefono2) r.campi.push({ nome: 'Telefono', valore: c.telefono2, mono: true });
+  r.tipo = 'contatto'; r.titolo = T('Contatto');
+  if (c.nome) r.campi.push({ nome: T('Nome'), valore: c.nome });
+  if (c.azienda) r.campi.push({ nome: T('Azienda'), valore: c.azienda });
+  if (c.ruolo) r.campi.push({ nome: T('Ruolo'), valore: c.ruolo });
+  if (c.telefono) r.campi.push({ nome: T('Telefono'), valore: c.telefono, mono: true });
+  if (c.telefono2) r.campi.push({ nome: T('Telefono'), valore: c.telefono2, mono: true });
   if (c.email) r.campi.push({ nome: 'Email', valore: c.email });
-  if (c.indirizzo) r.campi.push({ nome: 'Indirizzo', valore: c.indirizzo });
-  if (c.note) r.campi.push({ nome: 'Note', valore: c.note });
-  r.azioni.push({ id: 'contatto', nome: 'Aggiungi ai contatti', dati: c });
-  if (c.telefono) r.azioni.push({ id: 'apri', nome: 'Chiama', dati: 'tel:' + c.telefono.replace(/\s/g, '') });
+  if (c.indirizzo) r.campi.push({ nome: T('Indirizzo'), valore: c.indirizzo });
+  if (c.note) r.campi.push({ nome: T('Note'), valore: c.note });
+  r.azioni.push({ id: 'contatto', nome: T('Aggiungi ai contatti'), dati: c });
+  if (c.telefono) r.azioni.push({ id: 'apri', nome: T('Chiama'), dati: 'tel:' + c.telefono.replace(/\s/g, '') });
   return r;
 }
 
