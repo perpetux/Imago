@@ -47,7 +47,8 @@ var Aifa = (function () {
 
   /** Elenco dentro l'app (copiato dal workflow di build). */
   function daApp(mApp) {
-    return fetch('dati/aifa.json.gz').then(function (r) { if (!r.ok) throw new Error('Elenco dei farmaci non disponibile'); return r.arrayBuffer(); })
+    // nell'APK il file compresso si chiama aifa.dat (Android scompatta e rinomina gli asset .gz)
+    return fetch('dati/aifa.dat').then(function (r) { if (!r.ok) throw new Error('Elenco dei farmaci non disponibile'); return r.arrayBuffer(); })
       .then(decomprimi).then(function (d) {
         var m = meta();
         if (mApp && (!m || m.origine !== 'scaricato' || (mApp.aggiornato || '') > (m.aggiornato || ''))) salvaMeta(Object.assign({ origine: 'app', controllato: m && m.controllato }, mApp));
