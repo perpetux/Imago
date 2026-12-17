@@ -427,6 +427,8 @@ function cambiaLingua(l) { localStorage.setItem('imago.lingua', l); location.rel
 
 // testi fissi della pagina (barra in basso): tradotti appena c'è il documento
 document.addEventListener('DOMContentLoaded', function () {
+  var fab = document.querySelector('#fab span');
+  if (fab) { fab.textContent = T('Scansiona'); fab.parentNode.setAttribute('aria-label', T('Scansiona')); }
   Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
     var n = b.lastChild;
     if (n && n.nodeType === 3 && n.textContent.trim()) n.textContent = T(n.textContent.trim());

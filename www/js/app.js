@@ -138,6 +138,8 @@ function cambiaScheda(s) {
 
 function render() {
   $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.scheda === S.scheda); });
+  // tasto Scansiona in basso, a portata di pollice (non dove coprirebbe i comandi: Crea e NFC)
+  $('#fab').hidden = S.scheda === 'crea' || S.scheda === 'nfc';
   var v = $('#vista');
   if (S.scheda === 'scan') v.innerHTML = vistaScan();
   else if (S.scheda === 'crea') { v.innerHTML = vistaCrea(); dopoCrea(); }
@@ -150,7 +152,6 @@ function render() {
 function vistaScan() {
   var recenti = S.storia.filter(function (e) { return e.origine === 'letto'; }).slice(0, 5);
   return '<div class="testa"><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="' + T('Impostazioni') + '">' + I('impost') + '</button></div>' +
-    '<button class="grande" data-a="scansiona"><span class="q">' + I('scan') + '</span><span><b>' + T('Scansiona') + '</b><small>QR, barcode, DataMatrix, GS1</small></span></button>' +
     '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + T('Scansione continua') + '</button><button class="btn" data-a="immagine">' + I('foto') + T('Da immagine') + '</button></div>' +
     (recenti.length ? '<div class="etichetta">' + T('Recenti') + '<span class="sp"></span><button data-a="tutti">' + T('Tutti') + '</button></div><div class="righe">' + recenti.map(rigaStoria).join('') + '</div>' : '');
 }
