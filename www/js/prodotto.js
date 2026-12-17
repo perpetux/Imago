@@ -19,6 +19,8 @@ var COL_LIV = { a: '#038141', b: '#85BB2F', c: '#FECB02', d: '#EE8100', e: '#E63
 // Green-Score (ex Eco-Score): da A+ a F
 var COL_ECO = { 'a-plus': ['A+', '#00512A'], a: ['A', '#038141'], b: ['B', '#85BB2F'], c: ['C', '#FECB02'], d: ['D', '#EE8100'], e: ['E', '#E63E11'], f: ['F', '#A0230F'] };
 
+var FASCE = { adults: 'adulti', elderly: 'anziani', adolescents: 'adolescenti', children: 'bambini', toddlers: 'bambini piccoli', infants: 'lattanti' };
+
 function nomeAllergene(t) {
   var n = (window.OFF_ALL && OFF_ALL[t]) || t.replace(/^\w\w:/, '').replace(/-/g, ' ');
   return n.charAt(0).toUpperCase() + n.slice(1);
@@ -108,7 +110,14 @@ function htmlProdotto(x, allergeniMiei) {
     h += '<div class="etichetta">Additivi · ' + add.length + '</div><div class="campi">' + add.map(function (t) {
       var c = codiceAdditivo(t), a = (window.OFF_ADD && OFF_ADD[c]) || {}, r = a.r;
       var rt = r === 2 ? ['Rischio elevato', COL_LIV.e] : r === 1 ? ['Rischio moderato', COL_LIV.d] : r === 0 ? ['Nessun rischio', COL_LIV.a] : ['Non valutato', 'var(--ink3)'];
-      return '<div class="nut"><span><b class="mono" style="font-size:12.5px">' + h_(c.toUpperCase()) + '</b> ' + h_(a.n || '') + '</span><em style="color:' + rt[1] + '">● ' + rt[0] + '</em></div>';
+      var det = [];
+      if (a.c) det.push(a.c.join(', '));
+      if (a.g) det.push('Oltre la dose giornaliera accettabile per: ' + a.g.map(function (g) { return FASCE[g] || g; }).join(', '));
+      if (a.d) det.push('Valutazione EFSA del ' + a.d);
+      if (a.a) det.push('Tra gli additivi segnalati dall\'ANSES');
+      if (a.v === 0) det.push('Non vegano');
+      var riga = '<span><b class="mono" style="font-size:12.5px">' + h_(c.toUpperCase()) + '</b> ' + h_(a.n || '') + '</span><em style="color:' + rt[1] + '">● ' + rt[0] + '</em>';
+      return det.length ? '<details class="add"><summary class="nut">' + riga + '</summary><div class="add-det">' + det.map(h_).join('<br>') + '</div></details>' : '<div class="nut">' + riga + '</div>';
     }).join('') + '</div>';
   } else if (p.additives_tags && x.tipo === 'cibo') h += '<div class="etichetta">Additivi · 0</div>';
 

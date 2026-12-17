@@ -201,3 +201,10 @@ select.input { appearance: none; -webkit-appearance: none; }
 .carica { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--linea); border-top-color: var(--acc); animation: gira .8s linear infinite; flex: none; }
 @keyframes gira { to { transform: rotate(360deg); } }
 .grezzo.ingr { word-break: normal; overflow-wrap: anywhere; color: var(--ink); font-size: 14px; line-height: 1.45; }
+details.add { border-bottom: 1px solid var(--linea); }
+details.add:last-child { border: 0; }
+details.add > summary { list-style: none; border: 0; cursor: pointer; }
+details.add > summary::-webkit-details-marker { display: none; }
+details.add > summary span::after { content: " ›"; color: var(--ink3); }
+details.add[open] > summary span::after { content: " ‹"; }
+.add-det { color: var(--ink2); font-size: 13px; font-weight: 600; padding: 0 0 10px; line-height: 1.45; }
