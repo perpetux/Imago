@@ -38,7 +38,7 @@ function testoConGs(t) { return h(t).replace(/\u001d/g, '<span class="gs">GS</sp
 var S = {
   scheda: 'scan',
   storia: carica('imago.storia', []),
-  imp: Object.assign({ scannerAvvio: true, serie: false, prodottiAuto: true, allergeni: [] }, carica('imago.imp', {})),
+  imp: Object.assign({ scannerAvvio: true, serie: false, prodottiAuto: true, allergeni: [], suono: false, vibra: true, ignora: [] }, carica('imago.imp', {})),
   crea: Object.assign({ modello: 'link', dati: {}, simbolo: {}, stile: { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, formato: 'png' }, carica('imago.crea', {})),
   filtro: 'tutti', cerca: '',
   nfc: { stato: null, tag: null, attesa: null }
@@ -173,7 +173,7 @@ function titoloVoce(e, r) {
 }
 
 function scansiona(serie) {
-  Nativo.scansiona(serie).then(function (r) {
+  Nativo.scansiona(serie, { suono: !!S.imp.suono, vibra: S.imp.vibra !== false, ignora: S.imp.ignora || [] }).then(function (r) {
     var l = (r && r.codici) || [];
     if (!l.length) return;
     var voci = l.map(aggiungiLetto);
@@ -306,6 +306,7 @@ function menuVoce(e) {
   apriFoglio('<div class="menu-v">' +
     '<button data-m="testo">' + I('condividi') + 'Condividi il testo</button>' +
     '<button data-m="crea">' + I('crea') + 'Crea un codice uguale</button>' +
+    (e.origine === 'letto' ? '<button data-m="ignora">' + I('chiudi') + (S.imp.ignora.indexOf(e.testo) >= 0 ? 'Non ignorare più questo codice' : 'Ignora questo codice nelle scansioni') + '</button>' : '') +
     '<button data-m="elimina" class="pericolo">' + I('cestino') + 'Rimuovi scansione</button></div>', function (f) {
       f.onclick = function (ev) {
         var b = ev.target.closest('[data-m]');
@@ -313,6 +314,12 @@ function menuVoce(e) {
         chiudiFoglio();
         if (b.dataset.m === 'testo') Nativo.condividiTesto(e.testo).catch(function () { });
         if (b.dataset.m === 'crea') setTimeout(function () { creaDaVoce(e); }, 300);
+        if (b.dataset.m === 'ignora') {
+          var k = S.imp.ignora.indexOf(e.testo);
+          if (k >= 0) S.imp.ignora.splice(k, 1); else S.imp.ignora.push(e.testo);
+          salva('imago.imp', S.imp);
+          avviso(k >= 0 ? 'Codice non più ignorato' : 'Codice ignorato nelle scansioni');
+        }
         if (b.dataset.m === 'elimina') setTimeout(function () {
           S.storia = S.storia.filter(function (x) { return x.id !== e.id; });
           salvaStoria();
@@ -690,6 +697,10 @@ function csv(voci) {
     return [new Date(e.ora).toISOString(), e.origine, e.formato, interpreta(e).titolo, e.testo].map(q).join(';');
   }).join('\r\n');
 }
+function esportaJson(voci, nome) {
+  var l = voci.map(function (e) { return { data: new Date(e.ora).toISOString(), origine: e.origine, formato: e.formato, tipo: interpreta(e).tipo, testo: e.testo, preferito: !!e.preferito }; });
+  Nativo.condividiFile(nome, btoa(unescape(encodeURIComponent(JSON.stringify(l, null, 2)))), 'application/json').catch(function (err) { avviso(err.message); });
+}
 function esportaCsv(voci, nome) {
   var dati = btoa(unescape(encodeURIComponent(csv(voci))));
   Nativo.condividiFile(nome, dati, 'text/csv').catch(function (e) { avviso(e.message); });
@@ -806,12 +817,13 @@ document.addEventListener('click', function (ev) {
       break;
     }
     case 'menu-storia':
-      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + 'Esporta CSV</button><button data-m="svuota" class="pericolo">' + I('cestino') + 'Cancella cronologia</button></div>', function (f) {
+      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + 'Esporta CSV</button><button data-m="json">' + I('tabella') + 'Esporta JSON</button><button data-m="svuota" class="pericolo">' + I('cestino') + 'Cancella cronologia</button></div>', function (f) {
         f.onclick = function (ev2) {
           var mb = ev2.target.closest('[data-m]');
           if (!mb) return;
           chiudiFoglio();
           if (mb.dataset.m === 'csv') esportaCsv(S.storia, 'imago-cronologia.csv');
+          if (mb.dataset.m === 'json') esportaJson(S.storia, 'imago-cronologia.json');
           if (mb.dataset.m === 'svuota') setTimeout(function () {
             conferma('Vuoi cancellare tutta la cronologia?', 'I preferiti restano.', 'Cancella', true).then(function (ok) {
               if (!ok) return;
@@ -828,6 +840,9 @@ document.addEventListener('click', function (ev) {
 function impostazioni() {
   apriFoglio('<h3>Impostazioni</h3>' +
     '<div class="si"><span>Apri la fotocamera all\'avvio</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="Apri la fotocamera all\'avvio"></button></div>' +
+    '<div class="si"><span>Suono alla lettura</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" data-imp="suono" aria-label="Suono alla lettura"></button></div>' +
+    '<div class="si"><span>Vibrazione alla lettura</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" data-imp="vibra" aria-label="Vibrazione alla lettura"></button></div>' +
+    (S.imp.ignora.length ? '<div class="si"><span>Codici ignorati</span><button class="btn" data-imp-azione="sblocca">' + S.imp.ignora.length + ' · Azzera</button></div>' : '') +
     '<div class="si"><span>Cerca i prodotti su Open Food Facts</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="Cerca i prodotti"></button></div>' +
     '<div class="etichetta">I miei allergeni</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
       return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
@@ -838,6 +853,7 @@ function impostazioni() {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');
         if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); }
+        if (ev.target.closest('[data-imp-azione="sblocca"]')) { S.imp.ignora = []; salva('imago.imp', S.imp); ev.target.closest('.si').remove(); avviso('Nessun codice ignorato'); }
         var al = ev.target.closest('[data-allergene]');
         if (al) {
           var k = S.imp.allergeni.indexOf(al.dataset.allergene);

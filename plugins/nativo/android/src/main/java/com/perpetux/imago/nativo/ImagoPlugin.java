@@ -82,6 +82,12 @@ public class ImagoPlugin extends Plugin {
     private void avviaScanner(PluginCall call) {
         Intent i = new Intent(getContext(), ScanActivity.class);
         i.putExtra("continuo", Boolean.TRUE.equals(call.getBoolean("continuo", false)));
+        i.putExtra("suono", Boolean.TRUE.equals(call.getBoolean("suono", false)));
+        i.putExtra("vibra", !Boolean.FALSE.equals(call.getBoolean("vibra", true)));
+        JSArray ign = call.getArray("ignora");
+        ArrayList<String> l = new ArrayList<>();
+        try { for (int k = 0; ign != null && k < ign.length(); k++) l.add(ign.getString(k)); } catch (Exception ignorata) { }
+        i.putStringArrayListExtra("ignora", l);
         startActivityForResult(call, i, "fineScanner");
     }
 

@@ -41,8 +41,8 @@ var Nativo = (function () {
 
   return {
     nativo: nativo,
-    scansiona: function (continuo) {
-      if (P) return P.scansiona({ continuo: !!continuo });
+    scansiona: function (continuo, opz) {
+      if (P) return P.scansiona(Object.assign({ continuo: !!continuo }, opz || {}));
       var c = ESEMPI[nEsempio++ % ESEMPI.length];
       var l = continuo ? ESEMPI.slice(0, 3) : [c];
       return Promise.resolve({ codici: l.map(function (x) { return Object.assign({ ora: Date.now() }, x); }) });

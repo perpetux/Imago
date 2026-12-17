@@ -84,12 +84,19 @@ public class ScanActivity extends ComponentActivity {
     private ScaleGestureDetector pizzico;
     private final BarcodeReader zxing = Codici.lettoreZx(false);
     private int fotogrammi;
+    private boolean suono, vibrazione;
+    private final java.util.HashSet<String> ignora = new java.util.HashSet<>();
+    private android.media.ToneGenerator tono;
     private boolean pizzicato;
 
     @Override
     protected void onCreate(Bundle stato) {
         super.onCreate(stato);
         continuo = getIntent().getBooleanExtra("continuo", false);
+        suono = getIntent().getBooleanExtra("suono", false);
+        vibrazione = getIntent().getBooleanExtra("vibra", true);
+        ArrayList<String> ign = getIntent().getStringArrayListExtra("ignora");
+        if (ign != null) ignora.addAll(ign);
         esecutore = Executors.newSingleThreadExecutor();
         scanner = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder()
                 .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS).build());
@@ -333,6 +340,7 @@ public class ScanActivity extends ComponentActivity {
         boolean nuovi = false;
         if (!continuo) lista = java.util.Collections.singletonList(lista.get(0));
         for (JSONObject o : lista) {
+            if (ignora.contains(o.optString("testo"))) continue;
             String chiave = o.optString("formato") + "|" + o.optString("testo") + "|" + o.optString("grezzo");
             if (!letti.containsKey(chiave)) { letti.put(chiave, o); nuovi = true; ultimo.setText(o.optString("testo")); }
         }
@@ -353,6 +361,7 @@ public class ScanActivity extends ComponentActivity {
         }
         for (Barcode b : lista) {
             JSONObject o = Codici.json(b);
+            if (ignora.contains(o.optString("testo"))) continue;
             String chiave = o.optString("formato") + "|" + o.optString("testo") + "|" + o.optString("grezzo");
             if (!letti.containsKey(chiave)) {
                 letti.put(chiave, o);
@@ -401,6 +410,13 @@ public class ScanActivity extends ComponentActivity {
     }
 
     private void vibra() {
+        if (suono) {
+            try {
+                if (tono == null) tono = new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80);
+                tono.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120);
+            } catch (Exception ignorata) { }
+        }
+        if (!vibrazione) return;
         try {
             Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null) return;
@@ -425,6 +441,7 @@ public class ScanActivity extends ComponentActivity {
     protected void onDestroy() {
         super.onDestroy();
         esecutore.shutdown();
+        if (tono != null) tono.release();
         scanner.close();
     }
 }
