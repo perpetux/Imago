@@ -63,6 +63,8 @@ prova('code32 andata e ritorno', function () {
   var r = interpreta({ formato: 'Code 39', testo: t });
   return r.tipo === 'farmaco' && r.campi[0].valore === 'A012345676' && !r.avvisi.length || [t, r];
 });
+prova('code32 letto da zxing (A + 9 cifre)', function () { var r = interpreta({ formato: 'Code 32', testo: 'A012345676' }); return r.tipo === 'farmaco' || r; });
+prova('databar espanso con peso e prezzo', function () { var r = interpreta({ formato: 'GS1 DataBar', testo: '(01)98001234567893(3103)000750(3922)00349' }); return r.tipo === 'gs1' && r.campi.length === 3 && r.campi[1].valore === '0,75' && r.campi[2].valore === '3,49' || r.campi; });
 prova('code32 controllo sbagliato', function () { return codice32('012345670') === null; });
 prova('code39 normale non è code32', function () { return interpreta({ formato: 'Code 39', testo: 'ABC-123' }).tipo === 'testo'; });
 prova('link con barra rovesciata', function () { var r = interpreta({ formato: 'QR', testo: 'https://example.org\\@example.net/' }); return r.avvisi.some(function (a) { return /barra rovesciata/.test(a); }) || r.avvisi; });

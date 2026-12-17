@@ -258,7 +258,7 @@ function interpreta(codice) {
   }
 
   // Code 32: codice farmaceutico italiano (AIC), stampato come Code 39 di 6 caratteri in base 32
-  if (f === 'Code 39') {
+  if (f === 'Code 39' || f === 'Code 32') {
     var aic = codice32(tl);
     if (aic) {
       r.tipo = 'farmaco'; r.titolo = 'Farmaco (Code 32)';
@@ -274,7 +274,7 @@ function interpreta(codice) {
   var g = null;
   if (/^https?:\/\//i.test(tl)) g = analizzaDigitalLink(tl);
   else if (t.indexOf(GS) >= 0 || /^\]([CdQe])\d/.test(t) || /^\(\d{2,4}\)/.test(tl) ||
-    ((f === 'DataMatrix' || f === 'Code 128' || f === 'QR') && /^(01\d{14}|00\d{18})/.test(tl))) g = analizzaGs1(t);
+    ((f === 'DataMatrix' || f === 'Code 128' || f === 'QR' || f === 'GS1 DataBar') && /^(01\d{14}|00\d{18})/.test(tl))) g = analizzaGs1(t);
   if (g) {
     r.tipo = 'gs1';
     r.titolo = 'GS1 ' + (/^https?:/i.test(tl) ? 'Digital Link' : f);

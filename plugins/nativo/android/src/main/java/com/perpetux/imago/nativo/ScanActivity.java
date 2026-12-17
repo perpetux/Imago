@@ -55,6 +55,8 @@ import com.google.mlkit.vision.common.InputImage;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import zxingcpp.BarcodeReader;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,6 +82,8 @@ public class ScanActivity extends ComponentActivity {
     private LinearLayout schedaSerie, zoomRiga;
     private final List<TextView> tastiZoom = new ArrayList<>();
     private ScaleGestureDetector pizzico;
+    private final BarcodeReader zxing = Codici.lettoreZx(false);
+    private int fotogrammi;
     private boolean pizzicato;
 
     @Override
@@ -310,9 +314,32 @@ public class ScanActivity extends ComponentActivity {
             return;
         }
         InputImage in = InputImage.fromMediaImage(img, proxy.getImageInfo().getRotationDegrees());
-        scanner.process(in)
-                .addOnSuccessListener(this::trovati)
-                .addOnCompleteListener(t -> proxy.close());
+        // ML Kit prima; se non trova niente, un fotogramma su due passa anche a zxing-cpp (DataBar, Micro QR, rMQR…)
+        scanner.process(in).addOnCompleteListener(esecutore, t -> {
+            List<Barcode> l = t.isSuccessful() && t.getResult() != null ? t.getResult() : new ArrayList<>();
+            List<JSONObject> zx = new ArrayList<>();
+            if (l.isEmpty() && !finito && (++fotogrammi % 2 == 0)) {
+                try {
+                    for (BarcodeReader.Result r : zxing.read(proxy)) if (r.getError() == null) zx.add(Codici.json(r));
+                } catch (Throwable ignorata) { }
+            }
+            proxy.close();
+            runOnUiThread(() -> { if (!l.isEmpty()) trovati(l); else if (!zx.isEmpty()) trovatiJson(zx); });
+        });
+    }
+
+    private void trovatiJson(List<JSONObject> lista) {
+        if (finito || lista.isEmpty()) return;
+        boolean nuovi = false;
+        if (!continuo) lista = java.util.Collections.singletonList(lista.get(0));
+        for (JSONObject o : lista) {
+            String chiave = o.optString("formato") + "|" + o.optString("testo") + "|" + o.optString("grezzo");
+            if (!letti.containsKey(chiave)) { letti.put(chiave, o); nuovi = true; ultimo.setText(o.optString("testo")); }
+        }
+        if (!nuovi) return;
+        vibra();
+        if (continuo) conteggio.setText("Scansione continua · " + letti.size());
+        else concludi();
     }
 
     private void trovati(List<Barcode> lista) {

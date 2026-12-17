@@ -126,6 +126,12 @@ public class ImagoPlugin extends Plugin {
                 .addOnSuccessListener(lista -> {
                     JSArray arr = new JSArray();
                     for (Barcode c : lista) arr.put(Codici.json(c));
+                    if (lista.isEmpty()) { // secondo lettore, con più tentativi (rotazioni, colori invertiti)
+                        try {
+                            for (zxingcpp.BarcodeReader.Result r : Codici.lettoreZx(true).read(bmp, new android.graphics.Rect(), 0))
+                                if (r.getError() == null) arr.put(Codici.json(r));
+                        } catch (Throwable ignorata) { }
+                    }
                     JSObject o = new JSObject();
                     o.put("codici", arr);
                     call.resolve(o);
