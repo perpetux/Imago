@@ -246,6 +246,25 @@ function interpreta(codice) {
   var r = { tipo: 'testo', titolo: T('Testo'), campi: [], azioni: [], avvisi: [] };
   var tl = t.trim(), su = tl.toUpperCase();
 
+  // carta d'imbarco (IATA BCBP, in Aztec, PDF417, QR o DataMatrix)
+  var bp = typeof Voli !== 'undefined' && /^M[1-9]/.test(t) ? Voli.leggi(t, codice.ora) : null;
+  if (bp) {
+    r.tipo = 'volo'; r.titolo = T('Carta d\'imbarco'); r.volo = bp;
+    if (bp.passeggero) r.campi.push({ nome: T('Passeggero'), valore: bp.passeggero });
+    bp.tratte.forEach(function (x, i) {
+      var pre = bp.tratte.length > 1 ? (i + 1) + '. ' : '';
+      r.campi.push({ nome: pre + T('Volo'), valore: x.compagnia + ' ' + x.volo, mono: true, evidenza: true });
+      r.campi.push({ nome: pre + T('Tratta'), valore: x.da + ' → ' + x.a });
+      if (x.data) r.campi.push({ nome: pre + T('Data'), valore: Voli.giorno(x.data) + (Voli.relativo(x.data) ? ' · ' + Voli.relativo(x.data) : '') });
+      if (x.posto) r.campi.push({ nome: pre + T('Posto'), valore: x.posto, mono: true, evidenza: true });
+      if (x.classe) r.campi.push({ nome: pre + T('Classe'), valore: x.classe, mono: true });
+      if (x.sequenza) r.campi.push({ nome: pre + T('Numero d\'imbarco'), valore: x.sequenza, mono: true });
+    });
+    var pnr = bp.tratte.map(function (x) { return x.pnr; }).filter(function (v, k, l) { return v && l.indexOf(v) === k; });
+    if (pnr.length) r.campi.push({ nome: T('Codice di prenotazione'), valore: pnr.join(', '), mono: true });
+    return r;
+  }
+
   // prodotti
   if (/^(EAN-13|EAN-8|UPC-A|UPC-E)$/.test(f) && /^\d+$/.test(tl)) {
     var isbn = /^97[89]/.test(tl) && tl.length === 13;

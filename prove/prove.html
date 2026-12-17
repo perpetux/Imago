@@ -7,6 +7,8 @@
 <script src="../www/vendor/off-dati.js"></script>
 <script>var VERSIONE = "prova"; function I() { return ""; }</script>
 <script src="../www/js/prodotto.js"></script>
+<script src="../www/js/compagnie.js"></script>
+<script src="../www/js/voli.js"></script>
 <pre id="esito"></pre>
 <script>
 var ok = 0, ko = [];
@@ -85,6 +87,32 @@ var c = document.createElement('canvas');
  ['gs1datamatrix', '(01)08001234567897(17)270331(10)L1'], ['gs1qrcode', '(01)08001234567897(10)L1'], ['gs1-128', '(01)08001234567897(10)L1']].forEach(function (x) {
   prova('bwip ' + x[0], function () { disegna(c, x[0], x[1], { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, 2); return c.width > 10 || c.width; });
 });
+// carte d'imbarco (IATA BCBP)
+if (typeof h === 'undefined') window.h = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+if (typeof Nativo === 'undefined') window.Nativo = { nativo: false };
+function tratta(pnr, da, a, co, volo, giul, posto, extra) {
+  extra = extra || '';
+  return pnr.padEnd(7) + da + a + co.padEnd(3) + volo.padStart(4, '0').padEnd(5) + String(giul).padStart(3, '0') +
+    'Y' + posto.padStart(4, '0') + '0012 ' + '1' + extra.length.toString(16).toUpperCase().padStart(2, '0') + extra;
+}
+function carta(nome, l) { return 'M' + l.length + nome.padEnd(20) + 'E' + l.join(''); }
+prova('volo una tratta', function () {
+  var r = interpreta({ formato: 'Aztec', testo: carta('UTENTE/A MR', [tratta('ABC123', 'CTA', 'FCO', 'AZ', '1754', 330, '12C')]), ora: new Date(2026, 10, 21).getTime() });
+  var t = r.volo && r.volo.tratte[0];
+  return r.tipo === 'volo' && r.volo.passeggero === 'A Utente' && r.volo.titolo === 'CTA → FCO · AZ 1754' && t.posto === '12C' && t.data === '2026-11-26' && t.pnr === 'ABC123' || r;
+});
+prova('volo due tratte', function () {
+  var r = interpreta({ formato: 'PDF417', testo: carta('UTENTE/B', [tratta('XYZ789', 'CTA', 'FCO', 'AZ', '1702', 340, '3A', '>5180'), tratta('XYZ789', 'FCO', 'JFK', 'AZ', '608', 341, '22K')]), ora: new Date(2026, 10, 21).getTime() });
+  return r.volo.tratta === 'CTA → FCO → JFK' && r.volo.voli.join(',') === 'AZ 1702,AZ 608' && r.volo.tratte[1].data === '2026-12-07' || r.volo;
+});
+prova('volo anno vicino', function () { var r = Voli.leggi(carta('UTENTE/A', [tratta('A', 'CTA', 'BGY', 'FR', '1', 2, '1A')]), new Date(2026, 11, 30)); return r.tratte[0].data === '2027-01-02' || r; });
+prova('volo testo qualsiasi', function () { return interpreta({ formato: 'QR', testo: 'M1 non è una carta' }).tipo !== 'volo'; });
+prova('volo scheda', function () { var x = Voli.html(Voli.leggi(carta('UTENTE/A', [tratta('A', 'CTA', 'FCO', 'AZ', '1754', 2, '1A')]))); return /ITA Airways/.test(x) && /Catania/.test(x) || x; });
+prova('flightview', function () {
+  var st = Voli.leggiStato('x\nFLIGHT STATUS\nDelayed\n\nDeparture\nAirport: Catania (CTA)\nScheduled Time: 6:10 AM\nEstimated Time: 6:40 AM\nTerminal: A\nGate: 12\n\nArrival\nAirport: Rome (FCO)\nScheduled Time: 7:25 AM\nBaggage: 5\nFlight Details');
+  return st.stato === 'ritardo' && Voli.ritardo(st) === 30 && st.par.gate === '12' && st.arr.bagagli === '5' || st;
+});
+prova('flightview non trovato', function () { return Voli.leggiStato('We were unable to find any flights').nonTrovato === true; });
 prova('bwip svg', function () { return /^<svg/.test(svg('qrcode', 'x', { colore: '#1f1c18', sfondo: 'trasparente' })) ; });
 prova('bwip errore ean', function () { try { disegna(c, 'ean13', 'abc', {}, 2); return 'nessun errore'; } catch (e) { return /cifre/.test(e.message) || e.message; } });
 document.getElementById('esito').textContent = (ko.length ? 'ERRORI ' + ko.length + '\n' + ko.join('\n') + '\n' : 'TUTTE OK ') + ok + ' riuscite';

@@ -24,6 +24,10 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
 
+import android.view.ViewGroup;
+import android.webkit.WebView;
+
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 
@@ -62,6 +66,67 @@ public class ImagoPlugin extends Plugin {
     private final ArrayList<String> chiaviClassic = new ArrayList<>();
     private JSONArray daScrivere;
     private PluginCall chiamataNfc;
+
+    // ---------- tasto indietro ----------
+    // Senza questo Android chiude l'attività al primo "indietro": lo passa alla pagina,
+    // che chiude fogli e pagine, torna a Scansiona e solo da lì chiama esci().
+    @Override
+    public void load() {
+        getActivity().runOnUiThread(() -> getActivity().getOnBackPressedDispatcher().addCallback(getActivity(),
+                new OnBackPressedCallback(true) {
+                    @Override public void handleOnBackPressed() { notifyListeners("indietro", new JSObject()); }
+                }));
+    }
+
+    /** Manda l'app in secondo piano, come fa Android con il tasto indietro sulla schermata principale. */
+    @PluginMethod
+    public void esci(PluginCall call) {
+        getActivity().runOnUiThread(() -> getActivity().moveTaskToBack(true));
+        call.resolve();
+    }
+
+    // ---------- stato del volo (FlightView) ----------
+    // Pagina pubblica del volo aperta in una WebView invisibile sul telefono; si restituisce
+    // il testo e lo legge voli.js. Solo indirizzi flightview.com/flight-tracker/.
+    @PluginMethod
+    public void leggiPagina(PluginCall call) {
+        String url = call.getString("url", "");
+        int attesa = call.getInt("attesa", 20000);
+        Activity a = getActivity();
+        if (url == null || !url.startsWith("https://www.flightview.com/flight-tracker/") || a == null) {
+            call.reject("Indirizzo non ammesso");
+            return;
+        }
+        a.runOnUiThread(() -> {
+            ViewGroup radice = a.findViewById(android.R.id.content);
+            WebView w = new WebView(a);
+            w.getSettings().setJavaScriptEnabled(true);
+            w.getSettings().setDomStorageEnabled(true);
+            w.getSettings().setBlockNetworkImage(true);
+            w.setAlpha(0f);
+            w.setFocusable(false);
+            radice.addView(w, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            long inizio = System.currentTimeMillis();
+            Runnable[] giro = new Runnable[1];
+            giro[0] = () -> w.evaluateJavascript("document.body ? document.body.innerText : ''", (valore) -> {
+                String testo;
+                try { testo = new JSONArray("[" + valore + "]").optString(0, ""); } catch (Exception e) { testo = ""; }
+                boolean pronto = (testo.contains("FLIGHT STATUS") && testo.contains("Scheduled Time")) || testo.contains("unable to find any flights");
+                if (pronto || System.currentTimeMillis() - inizio > attesa) {
+                    radice.removeView(w);
+                    w.destroy();
+                    JSObject r = new JSObject();
+                    r.put("testo", testo);
+                    r.put("completa", pronto);
+                    call.resolve(r);
+                } else {
+                    principale.postDelayed(giro[0], 1000);
+                }
+            });
+            w.loadUrl(url);
+            principale.postDelayed(giro[0], 2000);
+        });
+    }
 
     // ---------- scanner ----------
 

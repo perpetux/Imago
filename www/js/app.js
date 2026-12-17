@@ -66,7 +66,7 @@ function nomeSimbolo(s) {
   return t ? (/^gs1/.test(s) ? 'GS1 ' + t[1] : t[1]) : s;
 }
 
-var ICONA_TIPO = { link: 'link', uri: 'link', wifi: 'wifi', contatto: 'persona', evento: 'calendario', bonifico: 'euro', pagopa: 'euro', posizione: 'pin', telefono: 'telefono', sms: 'sms', email: 'email', prodotto: 'carrello', libro: 'libro', gs1: 'dm', farmaco: 'barre', testo: 'testo' };
+var ICONA_TIPO = { link: 'link', uri: 'link', wifi: 'wifi', contatto: 'persona', evento: 'calendario', bonifico: 'euro', pagopa: 'euro', posizione: 'pin', telefono: 'telefono', sms: 'sms', email: 'email', prodotto: 'carrello', libro: 'libro', gs1: 'dm', volo: 'aereo', farmaco: 'barre', testo: 'testo' };
 
 // ---------- navigazione ----------
 var pile = [];   // 'pagina' | 'foglio'
@@ -77,6 +77,12 @@ window.addEventListener('popstate', function () {
   else if (t === 'pagina') chiudiPaginaOra();
 });
 function indietro() { if (pile.length) history.back(); }
+// tasto indietro di Android: foglio → pagina → scheda Scansiona → app in secondo piano
+Nativo.suIndietro(function () {
+  if (pile.length) history.back();
+  else if (S.scheda !== 'scan') cambiaScheda('scan');
+  else Nativo.esci();
+});
 
 function apriPagina(html, dopo) {
   var p = $('#pagina');
@@ -169,6 +175,7 @@ function titoloVoce(e, r) {
   if (e.altro) return titoloCodice(e.altro) || e.testo;
   if (e.off && e.off.p) return e.off.p['product_name_' + LINGUA] || e.off.p.product_name_it || e.off.p.product_name || e.testo;
   if (r.tipo === 'link') return r.host || e.testo;
+  if (r.tipo === 'volo') return r.volo.titolo;
   if (r.tipo === 'gs1') {
     var lotto = r.campi.filter(function (c) { return c.ai === '10'; })[0], gt = r.campi.filter(function (c) { return c.ai === '01'; })[0];
     return [gt && gt.valore, lotto && T('Lotto') + ' ' + lotto.valore].filter(Boolean).join(' · ') || e.testo;
@@ -241,7 +248,7 @@ function apriVoce(idv) {
   var e = voce(idv);
   if (!e) return;
   var r = interpreta(e);
-  var campi = r.campi.length ? '<div class="etichetta">' + T(T('Dati')) + '</div><div class="campi">' + r.campi.map(function (c) {
+  var campi = r.campi.length ? '<div class="etichetta">' + T('Dati') + '</div><div class="campi">' + r.campi.map(function (c) {
     return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">' + T('Scaduto') + '</span>' : '') + '</b></div>';
   }).join('') + '</div>' : '';
   var avvisi = r.avvisi.map(function (a) { return '<div class="avviso">' + I('avviso') + '<span>' + h(a) + '</span></div>'; }).join('');
@@ -254,7 +261,7 @@ function apriVoce(idv) {
     '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-label="' + T('Preferito') + '">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
     '<button class="tb" data-a="menu-voce" aria-label="' + T('Altro') + '">' + I('altro') + '</button></div>' +
     '<div class="tipo"><div class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</div><div><b>' + h(r.titolo) + '</b><small>' + h(e.formato + ' · ' + quando(e.ora)) + '</small></div></div>' +
-    avvisi + (prod || aic ? '<div id="esito-ricerca"></div>' : '') + campi +
+    avvisi + (r.volo ? Voli.html(r.volo) : '') + (prod || aic ? '<div id="esito-ricerca"></div>' : '') + campi +
     '<div class="etichetta">' + T('Contenuto') + '</div><div class="grezzo mono">' + (e.testo ? testoConGs(e.testo) : '—') + '</div>' +
     (prod || aic ? '' : '<div id="esito-ricerca"></div>') +
     '<div class="azioni">' + azioni + '<button class="btn pri" data-a="copia-voce">' + I('copia') + T('Copia') + '</button>' +
@@ -262,6 +269,7 @@ function apriVoce(idv) {
     (e.origine === 'creato' ? '<button class="btn" data-a="modifica-voce">' + I('scrivi') + 'Modifica</button>' : '') + '</div>',
     function (p) {
       p._voce = e; p._r = r;
+      if (r.volo) return dopoVolo(p, e, r.volo);
       var farmaco = function (sc) {
         if (!e.farmaco) { e.farmaco = { nome: sc.nome, conf: sc.confezione }; salvaStoria(); }
         var tb = p.querySelector('.tipo b'), tq = p.querySelector('.tipo .q');
@@ -289,6 +297,31 @@ function apriVoce(idv) {
         else if (S.imp.prodottiAuto) cercaProdotto(prod.dati, e);
       });
     });
+}
+
+// Carta d'imbarco: logo della compagnia e stato del volo (ultimo letto, salvato nella voce; si rilegge da solo
+// vicino al giorno del volo se "Cerca i prodotti online" è acceso).
+function dopoVolo(p, e, bp) {
+  Voli.dopo(p);
+  var live = p.querySelector('.vl-live');
+  if (e.statoVolo) live.innerHTML = Voli.htmlStato(e.statoVolo);
+  var t0 = bp.tratte[0], g = t0.data ? Voli.giorniDaOggi(t0.data) : 99;
+  var vecchio = !e.statoVolo || Date.now() - e.statoVolo.at > 10 * 60000;
+  if (Nativo.nativo && S.imp.prodottiAuto && g >= -1 && g <= 2 && vecchio) statoVolo(p, e, bp, true);
+}
+function statoVolo(p, e, bp, zitto) {
+  var btn = p.querySelector('[data-a="stato-volo"]');
+  if (!btn || btn.classList.contains('gira')) return;
+  btn.classList.add('gira');
+  Voli.aggiorna(bp.tratte[0]).then(function (st) {
+    btn.classList.remove('gira');
+    if (st.nonTrovato) { if (!zitto) avviso(T('Volo non trovato')); return; }
+    e.statoVolo = { st: st, at: Date.now() }; salvaStoria();
+    if ($('#pagina')._voce === e) p.querySelector('.vl-live').innerHTML = Voli.htmlStato(e.statoVolo);
+  }, function (err) {
+    btn.classList.remove('gira');
+    if (!zitto) avviso(T(err.message || 'Stato non disponibile'));
+  });
 }
 
 function eseguiAzione(a) {
@@ -792,6 +825,7 @@ document.addEventListener('click', function (ev) {
   if (t.closest('#pagina [data-url]')) { Nativo.apri(t.closest('[data-url]').dataset.url); return; }
   if (!b) return;
   switch (b.dataset.a) {
+    case 'stato-volo': if (p._r && p._r.volo) statoVolo(p, p._voce, p._r.volo); break;
     case 'indietro': indietro(); break;
     case 'scansiona': scansiona(false); break;
     case 'serie': scansiona(true); break;

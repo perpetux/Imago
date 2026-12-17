@@ -24,6 +24,8 @@ var Nativo = (function () {
     record: [{ tipo: 'uri', valore: 'https://example.org/casa', tnf: 1, byte: 18 }, { tipo: 'testo', valore: 'Ingresso', lingua: 'it', tnf: 1, byte: 11 }]
   };
   if (P) P.addListener('tag', function (t) { ascoltatoriTag.forEach(function (f) { f(t); }); });
+  var ascoltatoriIndietro = [];
+  if (P) P.addListener('indietro', function () { ascoltatoriIndietro.forEach(function (f) { f(); }); });
 
   function leggiImmagineWeb(dataUrl) {
     if (!('BarcodeDetector' in window)) return finto('scansionaImmagine');
@@ -65,6 +67,9 @@ var Nativo = (function () {
     },
         nfcAnnulla: function () { return P ? P.nfcAnnulla() : Promise.resolve(); },
     suTag: function (f) { ascoltatoriTag.push(f); },
+    suIndietro: function (f) { ascoltatoriIndietro.push(f); },
+    esci: function () { return P ? P.esci() : Promise.resolve(); },
+    leggiPagina: function (url) { return P ? P.leggiPagina({ url: url }) : finto('leggiPagina'); },
     simulaTag: function () { ascoltatoriTag.forEach(function (f) { f(JSON.parse(JSON.stringify(tagFinto))); }); },
     apri: function (url) { if (P) return P.apri({ url: url }); window.open(url, '_blank'); return Promise.resolve(); },
     contatto: function (c) { return P ? P.contatto(c) : finto('contatto'); },

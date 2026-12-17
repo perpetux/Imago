@@ -428,6 +428,32 @@ Modello|Model|Modelo|Modèle|Modell
 Editore|Publisher|Editorial|Éditeur|Verlag
 Pagine|Pages|Páginas|Pages|Seiten
 ISBN|ISBN|ISBN|ISBN|ISBN
+domani|tomorrow|mañana|demain|morgen
+Carta d'imbarco|Boarding pass|Tarjeta de embarque|Carte d'embarquement|Bordkarte
+Passeggero|Passenger|Pasajero|Passager|Passagier
+Volo|Flight|Vuelo|Vol|Flug
+Tratta|Route|Trayecto|Trajet|Strecke
+Data|Date|Fecha|Date|Datum
+Posto|Seat|Asiento|Siège|Sitzplatz
+Classe|Class|Clase|Classe|Klasse
+Numero d'imbarco|Boarding number|Número de embarque|Numéro d'embarquement|Boarding-Nummer
+Codice di prenotazione|Booking reference|Código de reserva|Référence de réservation|Buchungscode
+Stato del volo|Flight status|Estado del vuelo|Statut du vol|Flugstatus
+Partenza|Departure|Salida|Départ|Abflug
+Arrivo|Arrival|Llegada|Arrivée|Ankunft
+Terminal|Terminal|Terminal|Terminal|Terminal
+Gate|Gate|Puerta|Porte|Gate
+Nastro bagagli|Baggage belt|Cinta de equipaje|Tapis bagages|Gepäckband
+Previsto|Scheduled|Programado|Prévu|Planmäßig
+In ritardo|Delayed|Retrasado|Retardé|Verspätet
+Partito|Departed|Despegado|Parti|Abgeflogen
+Atterrato|Landed|Aterrizado|Atterri|Gelandet
+Cancellato|Cancelled|Cancelado|Annulé|Annulliert
+Dirottato|Diverted|Desviado|Dérouté|Umgeleitet
+Aggiornato alle {ora}|Updated at {ora}|Actualizado a las {ora}|Mis à jour à {ora}|Aktualisiert um {ora}
+Volo non trovato|Flight not found|Vuelo no encontrado|Vol introuvable|Flug nicht gefunden
+Stato non disponibile|Status not available|Estado no disponible|Statut indisponible|Status nicht verfügbar
+Indirizzo non ammesso|Address not allowed|Dirección no permitida|Adresse non autorisée|Adresse nicht erlaubt
 `;
 var TRADUZIONI = {};
 (function () {

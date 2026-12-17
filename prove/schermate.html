@@ -6,6 +6,12 @@
 var passi = {
   scan: function (w) { localStorage.clear(); },
   dettaglio: function (w) { w.scansiona(false); },
+  volo: function (w) {
+    var t = function (pnr, da, a, co, v, g, posto) { return pnr.padEnd(7) + da + a + co.padEnd(3) + v.padStart(4, '0').padEnd(5) + String(g).padStart(3, '0') + 'Y' + posto.padStart(4, '0') + '0012 100'; };
+    var oggi = new Date(), g = Math.round((oggi - new Date(oggi.getFullYear(), 0, 0)) / 864e5) + 1;
+    var e = w.aggiungiLetto({ formato: 'Aztec', testo: 'M1' + 'UTENTE/A MR'.padEnd(20) + 'E' + t('ABC123', 'CTA', 'FCO', 'AZ', '1754', g, '12C') });
+    w.apriVoce(e.id);
+  },
   serie: function (w) { w.scansiona(true); },
   crea: function (w) { w.S.crea.modello = 'gs1'; w.S.crea.dati.gs1 = { gtin: '800123456789', lotto: 'L2412A', scadenza: '2027-03-31' }; w.cambiaScheda('crea'); },
   crealink: function (w) { w.S.crea.modello = 'link'; w.S.crea.dati.link = { url: 'https://example.org/menu' }; w.cambiaScheda('crea'); },
