@@ -13,6 +13,8 @@ permissions:
 jobs:
   farmaci:
     runs-on: ubuntu-latest
+    # EMA a volte rifiuta (403) le richieste che arrivano dai server di GitHub: in quel caso resta l'elenco UE già pubblicato
+    continue-on-error: ${{ matrix.paese == 'EU' }}
     strategy:
       fail-fast: false
       max-parallel: 1
