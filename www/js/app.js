@@ -166,6 +166,7 @@ function rigaStoria(e) {
 function titoloVoce(e, r) {
   var fm = e.farmaco || e.aifa;
   if (fm) return fm.nome + (fm.conf ? ' · ' + fm.conf : '');
+  if (e.altro) return titoloCodice(e.altro) || e.testo;
   if (e.off && e.off.p) return e.off.p['product_name_' + LINGUA] || e.off.p.product_name_it || e.off.p.product_name || e.testo;
   if (r.tipo === 'link') return r.host || e.testo;
   if (r.tipo === 'gs1') {
@@ -244,7 +245,7 @@ function apriVoce(idv) {
     return '<div class="campo"><span>' + h(c.nome) + (c.ai ? '<em>(' + h(c.ai) + ')</em>' : '') + '</span><b class="' + (c.mono ? 'mono ' : '') + (c.evidenza ? 'evidenza' : '') + '">' + h(c.valore) + (c.scaduto ? '<span class="scad">' + T('Scaduto') + '</span>' : '') + '</b></div>';
   }).join('') + '</div>' : '';
   var avvisi = r.avvisi.map(function (a) { return '<div class="avviso">' + I('avviso') + '<span>' + h(a) + '</span></div>'; }).join('');
-  var prod = r.azioni.filter(function (a) { return a.id === 'cercaProdotto'; })[0];
+  var prod = r.azioni.filter(function (a) { return a.id === 'cercaProdotto' || a.id === 'cercaLibro'; })[0];
   var aic = r.tipo === 'farmaco' ? String(r.campi[0].valore).replace(/^A/, '') : '';
   var azioni = r.azioni.map(function (a, i) {
     return '<button class="btn ' + (i === 0 ? 'acc' : '') + '" data-azione="' + i + '">' + h(a.nome) + '</button>';
@@ -279,6 +280,8 @@ function apriVoce(idv) {
       }
       if (!prod) return;
       if (e.off) return mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
+      if (e.altro) { if (e.altro.tipo === 'musica') intestazione(T('Musica'), 'nota'); return mostraEsito(htmlCodice(e.altro)); }
+      if (prod.id === 'cercaLibro') { if (S.imp.prodottiAuto) cercaProdotto(prod.dati, e); return; }
       // prima i farmaci del Paese (codici delle confezioni nell'EAN o nel DataMatrix), poi Open Food Facts
       (Farmaci.presente() ? Farmaci.perCodice(prod.dati).catch(function () { return null; }) : Promise.resolve(null)).then(function (sc) {
         if ($('#pagina')._voce !== e) return;
@@ -297,36 +300,31 @@ function eseguiAzione(a) {
     case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(T(e.message)); }); break;
     case 'evento': Nativo.evento(d).catch(function (e) { avviso(T(e.message)); }); break;
     case 'cercaProdotto': cercaProdotto(d, $('#pagina')._voce); break;
-    case 'cercaLibro': cercaLibro(d); break;
+    case 'cercaLibro': cercaProdotto(d, $('#pagina')._voce); break;
   }
 }
 
 function mostraEsito(html) { var x = $('#esito-ricerca'); if (x) x.innerHTML = html; }
+/** Prodotto, musica, film o libro dietro un codice: cercaCodice (codici.js), salvato nella voce per rivederlo senza rete. */
+function intestazione(titolo, icona) {
+  var p = $('#pagina'), tb = p.querySelector('.tipo b'), tq = p.querySelector('.tipo .q');
+  if (tb) tb.textContent = titolo;
+  if (tq) tq.innerHTML = I(icona);
+}
 function cercaProdotto(codice, e) {
-  mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>Open Food Facts…</small></div></div>');
-  cercaOff(codice).then(function (x) {
+  mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>' + T('Ricerca in corso…') + '</small></div></div>');
+  cercaCodice(codice).then(function (r) {
     if ($('#pagina')._voce !== e) return;
-    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Prodotto non trovato') + '</b><small>Open Food Facts</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
-    if (e) { e.off = x; salvaStoria(); }
-    mostraEsito(htmlProdotto(x, S.imp.allergeni));
+    if (!r) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Non trovato') + '</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
+    if (e && r.tipo === 'off') { e.off = r.x; salvaStoria(); }
+    else if (e && r.tipo !== 'limite') { e.altro = r; salvaStoria(); }
+    if (r.tipo === 'musica') intestazione(T('Musica'), 'nota');
+    mostraEsito(htmlCodice(r));
   }, function () {
     if ($('#pagina')._voce !== e) return;
-    if (e && e.off) mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
+    if (e && (e.off || e.altro)) mostraEsito(e.off ? htmlProdotto(e.off, S.imp.allergeni) : htmlCodice(e.altro));
     else mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>');
   });
-}
-function cercaLibro(isbn) {
-  mostraEsito('<div class="scheda-prodotto"><div><small>' + T('Ricerca su Open Library…') + '</small></div></div>');
-  fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + encodeURIComponent(isbn) + '&format=json&jscmd=data')
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      var b = j && j['ISBN:' + isbn];
-      if (!b) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Non trovato') + '</b><small>Open Library</small></div><button class="btn" style="margin-left:auto" data-web="' + h(isbn) + '">' + T('Cerca nel web') + '</button></div>');
-      var aut = (b.authors || []).map(function (a) { return a.name; }).join(', ');
-      mostraEsito('<div class="scheda-prodotto">' + (b.cover && b.cover.medium ? '<img src="' + h(b.cover.medium) + '" alt="">' : '') +
-        '<div><b>' + h(b.title) + '</b><small>' + h([aut, b.publish_date].filter(Boolean).join(' · ')) + '</small><br><small>Open Library</small></div></div>');
-    })
-    .catch(function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>'); });
 }
 
 function menuVoce(e) {
@@ -920,7 +918,7 @@ function impostazioni() {
     '<div class="si"><span>' + T('Suono alla lettura') + '</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" data-imp="suono" aria-label="' + T('Suono alla lettura') + '"></button></div>' +
     '<div class="si"><span>' + T('Vibrazione alla lettura') + '</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" data-imp="vibra" aria-label="' + T('Vibrazione alla lettura') + '"></button></div>' +
     (S.imp.ignora.length ? '<div class="si"><span>' + T('Codici ignorati') + '</span><button class="btn" data-imp-azione="sblocca">' + S.imp.ignora.length + ' · ' + T('Azzera') + '</button></div>' : '') +
-    '<div class="si"><span>' + T('Cerca i prodotti su Open Food Facts') + '</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="' + T('Cerca i prodotti su Open Food Facts') + '"></button></div>' +
+    '<div class="si"><span>' + T('Cerca i prodotti online') + '</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="' + T('Cerca i prodotti online') + '"></button></div>' +
     '<div class="etichetta">' + T('I miei allergeni') + '</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
       return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
     }).join('') + '</div>' +

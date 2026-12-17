@@ -413,6 +413,21 @@ Fotocamera|Camera|Cámara|Appareil photo|Kamera
 Torcia|Torch|Linterna|Lampe|Taschenlampe
 Chiudi|Close|Cerrar|Fermer|Schließen
 Fatto|Done|Hecho|Terminé|Fertig
+Ricerca in corso…|Searching…|Buscando…|Recherche…|Suche läuft…
+Cerca i prodotti online|Look up products online|Buscar productos en línea|Chercher les produits en ligne|Produkte online suchen
+Limite giornaliero di UPCitemdb raggiunto: riprova domani|UPCitemdb daily limit reached: try again tomorrow|Límite diario de UPCitemdb alcanzado: inténtalo mañana|Limite quotidienne d'UPCitemdb atteinte : réessayez demain|Tageslimit von UPCitemdb erreicht: morgen erneut versuchen
+100 ricerche al giorno|100 searches a day|100 búsquedas al día|100 recherches par jour|100 Suchen pro Tag
+Anno|Year|Año|Année|Jahr
+Musica|Music|Música|Musique|Musik
+Tracce|Tracks|Pistas|Pistes|Titel
+Etichetta|Label|Sello|Label|Label
+Paese|Country|País|Pays|Land
+Categoria|Category|Categoría|Catégorie|Kategorie
+Marca|Brand|Marca|Marque|Marke
+Modello|Model|Modelo|Modèle|Modell
+Editore|Publisher|Editorial|Éditeur|Verlag
+Pagine|Pages|Páginas|Pages|Seiten
+ISBN|ISBN|ISBN|ISBN|ISBN
 `;
 var TRADUZIONI = {};
 (function () {

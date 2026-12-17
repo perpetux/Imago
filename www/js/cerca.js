@@ -176,21 +176,18 @@ function apriConfezioni(id, nome) {
     }).join('') + '</div>');
   }, function () { avviso(T('Nessuna connessione a Internet')); });
 }
-function apriProdottoCodice(codice) {
-  apriPagina(testaPagina(T('Prodotto'), '<button class="tb" data-a="prodotto-salva" aria-label="' + T('Preferito') + '">' + I('stella') + '</button>') +
-    '<div id="esito-ricerca"><div class="scheda-prodotto"><div class="carica"></div><div><small>Open Food Facts…</small></div></div></div>', function (p) { p._codice = codice; p._off = null; });
-  cercaOff(codice).then(function (x) {
+function apriProdottoCodice(codice, titolo) {
+  apriPagina(testaPagina(titolo || T('Prodotto'), '<button class="tb" data-a="prodotto-salva" aria-label="' + T('Preferito') + '">' + I('stella') + '</button>') +
+    '<div id="esito-ricerca"><div class="scheda-prodotto"><div class="carica"></div><div><small>' + T('Ricerca in corso…') + '</small></div></div></div>', function (p) { p._codice = codice; p._ris = null; });
+  cercaCodice(codice).then(function (r) {
     var p = $('#pagina');
     if (p._codice !== codice) return;
-    if (!x) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Prodotto non trovato') + '</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
-    p._off = x;
-    mostraEsito(htmlProdotto(x, S.imp.allergeni));
+    if (!r) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Non trovato') + '</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
+    if (r.tipo !== 'limite') p._ris = r;
+    mostraEsito(htmlCodice(r));
   }, function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>'); });
 }
-function apriLibroIsbn(isbn) {
-  apriPagina(testaPagina(T('Libro')) + '<div class="campi"><div class="campo"><span>ISBN</span><b class="mono">' + h(isbn) + '</b></div></div><div id="esito-ricerca"></div>');
-  cercaLibro(isbn);
-}
+function apriLibroIsbn(isbn) { apriProdottoCodice(isbn, T('Libro')); }
 
 /** Dalla scheda alla sezione Crea, con il Code 32 già pronto. */
 function creaCode32(aic) {
@@ -243,9 +240,11 @@ document.addEventListener('click', function (ev) {
   if (cp) { Nativo.copia(cp.dataset.copia).then(function () { avviso(T('Copiato negli appunti')); }); return; }
   if (t.closest('[data-a="prodotto-salva"]')) {
     var p = $('#pagina');
-    if (!p._off) return;
-    var e = aggiungiLetto({ formato: /^\d{8}$/.test(p._codice) ? 'EAN-8' : 'EAN-13', testo: p._codice });
-    e.origine = 'cercato'; e.preferito = true; e.off = p._off; salvaStoria();
+    if (!p._ris) return;
+    var e = aggiungiLetto({ formato: /^\d{8}$/.test(p._codice) ? 'EAN-8' : /^\d{12}$/.test(p._codice) ? 'UPC-A' : 'EAN-13', testo: p._codice });
+    e.origine = 'cercato'; e.preferito = true;
+    if (p._ris.tipo === 'off') e.off = p._ris.x; else e.altro = p._ris;
+    salvaStoria();
     var b = t.closest('[data-a="prodotto-salva"]'); b.classList.add('on'); b.innerHTML = I('stella-piena');
     avviso(T('Aggiunto ai preferiti'));
   }
