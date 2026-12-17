@@ -112,6 +112,7 @@ prova('flightview', function () {
   var st = Voli.leggiStato('x\nFLIGHT STATUS\nDelayed\n\nDeparture\nAirport: Catania (CTA)\nScheduled Time: 6:10 AM\nEstimated Time: 6:40 AM\nTerminal: A\nGate: 12\n\nArrival\nAirport: Rome (FCO)\nScheduled Time: 7:25 AM\nBaggage: 5\nFlight Details');
   return st.stato === 'ritardo' && Voli.ritardo(st) === 30 && st.par.gate === '12' && st.arr.bagagli === '5' || st;
 });
+prova('volo link flightview', function () { var x = Voli.html(Voli.leggi(carta('UTENTE/A', [tratta('A', 'CTA', 'FCO', 'AZ', '1754', 330, '1A')]), new Date(2026, 10, 21))); return x.indexOf('flightview.com/flight-tracker/AZ/1754?date=20261126') > 0 && /depapt=CTA/.test(x) && x.indexOf('google') < 0 || x; });
 prova('flightview non trovato', function () { return Voli.leggiStato('We were unable to find any flights').nonTrovato === true; });
 prova('bwip svg', function () { return /^<svg/.test(svg('qrcode', 'x', { colore: '#1f1c18', sfondo: 'trasparente' })) ; });
 prova('bwip errore ean', function () { try { disegna(c, 'ean13', 'abc', {}, 2); return 'nessun errore'; } catch (e) { return /cifre/.test(e.message) || e.message; } });

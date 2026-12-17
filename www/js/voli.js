@@ -164,8 +164,10 @@ var Voli = (function () {
       '<div class="vl-meta">' + meta.map(function (m) { return '<span>' + h(m) + '</span>'; }).join('') + (posto ? '<span class="hl">' + h(posto) + '</span>' : '') + '</div></div>' +
       '<div class="vl-stato"><div class="vl-testa"><span>' + T('Stato del volo') + '</span>' +
       (Nativo.nativo ? '<button class="tb" data-a="stato-volo" aria-label="' + T('Aggiorna') + '">' + I('aggiorna') + '</button>' : '') + '</div>' +
-      '<div class="vl-live"></div><div class="vl-link">' + bp.voli.map(function (v) {
-        return '<button class="btn" data-web="' + h(v.replace(' ', '') + ' ' + T('Stato del volo')) + '">' + h(bp.voli.length > 1 ? v + ' · Google' : 'Google') + '</button>';
+      '<div class="vl-live"></div><div class="vl-link">' + bp.tratte.map(function (t) {
+        // pagina di FlightView del volo in quel giorno (Google mostrava il volo più vicino a oggi, non quello del biglietto)
+        var v = t.compagnia + ' ' + t.volo;
+        return '<button class="btn" data-url="' + h(indirizzo(t)) + '">' + h(bp.tratte.length > 1 ? v + ' · FlightView' : 'FlightView') + '</button>';
       }).join('') + '</div></div>';
   }
 
