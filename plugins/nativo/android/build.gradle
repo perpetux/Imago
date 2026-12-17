@@ -42,8 +42,8 @@ dependencies {
     implementation "androidx.camera:camera-view:$cameraxVersion"
     // modello dentro l'app: funziona senza internet e senza Google Play Services
     implementation "com.google.mlkit:barcode-scanning:17.3.0"
-    // secondo lettore (Apache-2.0): GS1 DataBar, Micro QR, rMQR, Code 32 e codici difficili che ML Kit non trova
-    implementation "io.github.zxing-cpp:android:3.2.2"
+    // secondo lettore (Apache-2.0; la 3.2 chiede compileSdk 37, Capacitor 8 usa 36): GS1 DataBar, Micro QR, rMQR, Code 32 e codici difficili che ML Kit non trova
+    implementation "io.github.zxing-cpp:android:3.1.1"
     implementation "androidx.core:core:${project.hasProperty('androidxCoreVersion') ? rootProject.ext.androidxCoreVersion : '1.17.0'}"
     implementation "androidx.activity:activity:${project.hasProperty('androidxActivityVersion') ? rootProject.ext.androidxActivityVersion : '1.11.0'}"
 }
