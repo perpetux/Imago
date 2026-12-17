@@ -1,0 +1,49 @@
+# Elenchi dei farmaci per Imago, uno per Paese (dati/farmaci.py): una volta al mese (il 1°) si riscaricano le fonti e,
+# solo se sono cambiate, si ripubblicano nella release "farmaci" (farmaci-XX.json.gz + farmaci-XX-meta.json).
+name: Elenchi dei farmaci
+
+on:
+  schedule:
+    - cron: '23 4 1 * *'   # mensile (scelta di Salvo); a mano da Actions → Run workflow
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  farmaci:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        paese: [IT, FR, US, EU]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Elenco attuale
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download farmaci -p "farmaci-${{ matrix.paese }}-meta.json" -D attuale || echo "nessun elenco"
+
+      - name: Nuovo elenco
+        id: nuovo
+        run: |
+          pip install --quiet openpyxl
+          set +e
+          python3 dati/farmaci.py ${{ matrix.paese }} uscita --meta-attuale "attuale/farmaci-${{ matrix.paese }}-meta.json"
+          esito=$?
+          set -e
+          if [ $esito = 3 ]; then echo "cambiato=no" >> "$GITHUB_OUTPUT"; elif [ $esito = 0 ]; then echo "cambiato=si" >> "$GITHUB_OUTPUT"; else exit $esito; fi
+
+      - name: Pubblica
+        if: steps.nuovo.outputs.cambiato == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view farmaci >/dev/null 2>&1; then
+            gh release create farmaci --prerelease --title "Elenchi dei farmaci" \
+              --notes "Elenchi compatti dei farmaci per Imago, uno per Paese, ripubblicati quando cambiano le fonti. Fonti: AIFA (CC BY 4.0), ANSM BDPM (Licence ouverte), FDA NDC Directory (pubblico dominio), EMA."
+          fi
+          gh release upload farmaci "uscita/farmaci-${{ matrix.paese }}.json.gz" --clobber
+          gh release upload farmaci "uscita/farmaci-${{ matrix.paese }}-meta.json" --clobber   # il meta per ultimo

@@ -163,7 +163,8 @@ function rigaStoria(e) {
     (e.preferito ? '<span class="stella">' + I('stella-piena') + '</span>' : '') + '</button>';
 }
 function titoloVoce(e, r) {
-  if (e.aifa) return e.aifa.nome + ' · ' + e.aifa.conf;
+  var fm = e.farmaco || e.aifa;
+  if (fm) return fm.nome + (fm.conf ? ' · ' + fm.conf : '');
   if (e.off && e.off.p) return e.off.p.product_name_it || e.off.p.product_name || e.testo;
   if (r.tipo === 'link') return r.host || e.testo;
   if (r.tipo === 'gs1') {
@@ -258,16 +259,30 @@ function apriVoce(idv) {
     (e.origine === 'creato' ? '<button class="btn" data-a="modifica-voce">' + I('scrivi') + 'Modifica</button>' : '') + '</div>',
     function (p) {
       p._voce = e; p._r = r;
-      // prodotto: scheda di Open Food Facts già salvata, oppure cercata subito (si può spegnere nelle impostazioni)
-      if (prod && e.off) mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
-      else if (prod && S.imp.prodottiAuto) cercaProdotto(prod.dati, e);
-      // farmaco: scheda dall'elenco AIFA sul telefono
-      if (aic) Aifa.perAic(aic).then(function (s) {
+      var farmaco = function (sc) {
+        if (!e.farmaco) { e.farmaco = { nome: sc.nome, conf: sc.confezione }; salvaStoria(); }
+        var tb = p.querySelector('.tipo b'), tq = p.querySelector('.tipo .q');
+        if (tb) tb.textContent = 'Farmaco';
+        if (tq) tq.innerHTML = I('barre');
+        mostraEsito(htmlFarmaco(sc));
+      };
+      if (aic) {   // Code 32: è un codice italiano, si cerca nell'elenco italiano qualunque sia il Paese scelto
+        if (!Farmaci.presente('IT')) return mostraEsito('<div class="scheda-prodotto"><div><b>Italia</b><small>Elenco dei farmaci</small></div><button class="btn acc" style="margin-left:auto" data-scarica-paese="IT">' + I('salva') + 'Scarica</button></div>');
+        Farmaci.perCodice(aic, 'IT').then(function (sc) {
+          if ($('#pagina')._voce !== e) return;
+          if (sc) farmaco(sc);
+          else mostraEsito('<div class="avviso">' + I('avviso') + '<span>Codice AIC non presente nell\'elenco AIFA</span></div>');
+        }, function (err) { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + h(err.message) + '</span></div>'); });
+        return;
+      }
+      if (!prod) return;
+      if (e.off) return mostraEsito(htmlProdotto(e.off, S.imp.allergeni));
+      // prima i farmaci del Paese (codici delle confezioni nell'EAN o nel DataMatrix), poi Open Food Facts
+      (Farmaci.presente() ? Farmaci.perCodice(prod.dati).catch(function () { return null; }) : Promise.resolve(null)).then(function (sc) {
         if ($('#pagina')._voce !== e) return;
-        if (!s) return mostraEsito('<div class="avviso">' + I('avviso') + '<span>Codice AIC non presente nell\'elenco AIFA</span></div>');
-        if (!e.aifa) { e.aifa = { nome: s.nome, conf: s.confezione }; salvaStoria(); }
-        mostraEsito(htmlFarmaco(s));
-      }, function (err) { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + h(err.message) + '</span></div>'); });
+        if (sc) farmaco(sc);
+        else if (S.imp.prodottiAuto) cercaProdotto(prod.dati, e);
+      });
     });
 }
 
@@ -888,10 +903,11 @@ document.addEventListener('click', function (ev) {
   }
 });
 
-function statoAifa() {
-  var m = Aifa.meta();
-  if (!m) return 'Elenco nell\'app';
-  return (m.aggiornato ? 'Elenco del ' + dataIt(m.aggiornato) : '') + (m.confezioni ? ' · ' + m.confezioni.toLocaleString('it-IT') + ' confezioni' : '');
+function statoFarmaci() {
+  var p = Farmaci.info(), m = Farmaci.meta();
+  if (p.tipo === 'online') return 'Servizio online (AEMPS)';
+  if (!m || !m.scaricato) return 'Da scaricare';
+  return [m.aggiornato ? 'Elenco del ' + dataIt(m.aggiornato) : '', m.confezioni ? m.confezioni.toLocaleString('it-IT') + ' confezioni' : m.farmaci.toLocaleString('it-IT') + ' farmaci'].filter(Boolean).join(' · ');
 }
 function impostazioni() {
   apriFoglio('<h3>Impostazioni</h3>' +
@@ -903,22 +919,34 @@ function impostazioni() {
     '<div class="etichetta">I miei allergeni</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
       return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
     }).join('') + '</div>' +
-    '<div class="etichetta">Dati</div>' +
-    '<div class="si"><span>Farmaci AIFA<small class="sotto" id="aifa-stato">' + h(statoAifa()) + '</small></span><button class="btn" data-imp-azione="aifa">Aggiorna</button></div>' +
+    '<div class="etichetta">Farmaci</div><div class="chips piccole">' + Farmaci.PAESI.map(function (x) {
+      return '<button class="chip' + (Farmaci.paese() === x.id ? ' on' : '') + '" data-paese="' + x.id + '">' + h(x.nome) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="si"><span><small class="sotto" id="farmaci-stato">' + h(statoFarmaci()) + '</small></span><button class="btn" data-imp-azione="farmaci"' + (Farmaci.info().tipo === 'online' ? ' hidden' : '') + '>Aggiorna</button></div>' +
     '<div class="si" style="color:var(--ink2)"><span>Versione</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
     '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + 'Codice sorgente · GPL-3.0</button></div>' +
     '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">QR Code è un marchio registrato di DENSO WAVE INCORPORATED.</p>', function (f) {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');
         if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); }
-        var ba = ev.target.closest('[data-imp-azione="aifa"]');
-        if (ba) {
+        var bp = ev.target.closest('[data-paese]');
+        if (bp) {
+          S.imp.paeseFarmaci = bp.dataset.paese; salva('imago.imp', S.imp);
+          Array.prototype.forEach.call(document.querySelectorAll('#foglio [data-paese]'), function (x) { x.classList.toggle('on', x === bp); });
+          var bt = document.querySelector('#foglio [data-imp-azione="farmaci"]');
+          if (bt) bt.hidden = Farmaci.info().tipo === 'online';
+          document.getElementById('farmaci-stato').textContent = statoFarmaci();
+          C.ris = {};
+          if (bt && Farmaci.info().tipo === 'file' && !Farmaci.presente()) bt.click();
+        }
+        var ba = ev.target.closest('[data-imp-azione="farmaci"]');
+        if (ba && !ba.disabled) {
           ba.disabled = true; ba.textContent = '…';
-          Aifa.aggiorna(true).then(function (esito) {
+          Farmaci.aggiorna(true).then(function (esito) {
             avviso(esito === 'aggiornato' ? 'Elenco dei farmaci aggiornato' : 'L\'elenco dei farmaci è già aggiornato');
           }, function () { avviso('Nessuna connessione a Internet'); }).then(function () {
             ba.disabled = false; ba.textContent = 'Aggiorna';
-            var st = $('#aifa-stato'); if (st) st.textContent = statoAifa();
+            var st = document.getElementById('farmaci-stato'); if (st) st.textContent = statoFarmaci();
           });
         }
         if (ev.target.closest('[data-imp-azione="sblocca"]')) { S.imp.ignora = []; salva('imago.imp', S.imp); ev.target.closest('.si').remove(); avviso('Nessun codice ignorato'); }
