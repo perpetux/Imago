@@ -205,6 +205,53 @@ final class Nfc {
         return o;
     }
 
+    // ---------- MIFARE Classic: settori letti con chiavi note ----------
+    // Chiavi standard (MIFARE Classic Tool, std.keys, GPL-3.0): fabbrica, MAD, NFC Forum. Le altre le aggiunge l'utente.
+    static final String[] CHIAVI_STANDARD = {"FFFFFFFFFFFF", "A0A1A2A3A4A5", "D3F7D3F7D3F7", "000000000000"};
+
+    private static byte[] daHex(String h) {
+        byte[] b = new byte[h.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+        return b;
+    }
+
+    static JSArray settoriClassic(Tag tag, List<String> extra) throws IOException {
+        MifareClassic mc = MifareClassic.get(tag);
+        if (mc == null) throw new IOException("Questo telefono non legge i MIFARE Classic");
+        List<String> chiavi = new ArrayList<>(Arrays.asList(CHIAVI_STANDARD));
+        for (String k : extra) if (k != null && k.matches("(?i)[0-9a-f]{12}") && !chiavi.contains(k.toUpperCase(Locale.ROOT))) chiavi.add(k.toUpperCase(Locale.ROOT));
+        JSArray out = new JSArray();
+        try {
+            mc.connect();
+            for (int s = 0; s < mc.getSectorCount(); s++) {
+                JSObject o = new JSObject();
+                o.put("settore", s);
+                String usata = null;
+                for (String k : chiavi) {
+                    try {
+                        if (mc.authenticateSectorWithKeyA(s, daHex(k))) { usata = "A " + k; break; }
+                        if (mc.authenticateSectorWithKeyB(s, daHex(k))) { usata = "B " + k; break; }
+                    } catch (IOException e) {
+                        // dopo un'autenticazione fallita alcuni chip vogliono una nuova connessione
+                        try { mc.close(); mc.connect(); } catch (IOException ignorata) { }
+                    }
+                }
+                if (usata == null) { o.put("bloccato", true); out.put(o); continue; }
+                o.put("chiave", usata);
+                JSArray blocchi = new JSArray();
+                int primo = mc.sectorToBlock(s);
+                for (int b = 0; b < mc.getBlockCountInSector(s); b++) {
+                    try { blocchi.put(hex(mc.readBlock(primo + b), " ")); } catch (IOException e) { blocchi.put("--"); }
+                }
+                o.put("blocchi", blocchi);
+                out.put(o);
+            }
+        } finally {
+            try { mc.close(); } catch (IOException ignorata) { }
+        }
+        return out;
+    }
+
     // ---------- scrittura ----------
 
     static NdefMessage messaggio(JSONArray recs) throws Exception {

@@ -57,7 +57,13 @@ var Nativo = (function () {
       return new Promise(function (ok) { setTimeout(function () { tagFinto.record = record; ok(tagFinto); }, 1200); });
     },
     nfcBlocca: function () { return P ? P.nfcBlocca() : Promise.resolve(Object.assign({}, tagFinto, { scrivibile: false })); },
-    nfcAnnulla: function () { return P ? P.nfcAnnulla() : Promise.resolve(); },
+    nfcLeggiClassic: function (chiavi) {
+      if (P) return P.nfcLeggiClassic({ chiavi: chiavi || [] });
+      var settori = [];
+      for (var i = 0; i < 16; i++) settori.push(i % 5 === 4 ? { settore: i, bloccato: true } : { settore: i, chiave: 'A FFFFFFFFFFFF', blocchi: ['00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00', '00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00', '00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00', 'FF FF FF FF FF FF FF 07 80 69 FF FF FF FF FF FF'] });
+      return new Promise(function (ok) { setTimeout(function () { ok({ uid: 'A1:B2:C3:D4', chip: 'MIFARE Classic 1K', famiglia: 'MIFARE Classic', tecnologie: ['NfcA', 'MifareClassic'], ndef: false, record: [], settori: settori }); }, 800); });
+    },
+        nfcAnnulla: function () { return P ? P.nfcAnnulla() : Promise.resolve(); },
     suTag: function (f) { ascoltatoriTag.push(f); },
     simulaTag: function () { ascoltatoriTag.forEach(function (f) { f(JSON.parse(JSON.stringify(tagFinto))); }); },
     apri: function (url) { if (P) return P.apri({ url: url }); window.open(url, '_blank'); return Promise.resolve(); },

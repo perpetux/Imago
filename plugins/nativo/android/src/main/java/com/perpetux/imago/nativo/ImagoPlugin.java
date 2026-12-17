@@ -58,7 +58,8 @@ public class ImagoPlugin extends Plugin {
 
     private final Handler principale = new Handler(Looper.getMainLooper());
     private boolean nfcAttivo;
-    private String operazione;          // "scrivi" | "blocca" | null
+    private String operazione;          // "scrivi" | "blocca" | "classic" | null
+    private final ArrayList<String> chiaviClassic = new ArrayList<>();
     private JSONArray daScrivere;
     private PluginCall chiamataNfc;
 
@@ -210,6 +211,20 @@ public class ImagoPlugin extends Plugin {
         accendiLettore();
     }
 
+    /** Al prossimo tag legge i settori MIFARE Classic con le chiavi standard e quelle passate. */
+    @PluginMethod
+    public void nfcLeggiClassic(PluginCall call) {
+        annullaOperazione("Sostituito da una nuova operazione");
+        chiaviClassic.clear();
+        JSArray k = call.getArray("chiavi");
+        try { for (int i = 0; k != null && i < k.length(); i++) chiaviClassic.add(k.getString(i)); } catch (Exception ignorata) { }
+        operazione = "classic";
+        chiamataNfc = call;
+        call.setKeepAlive(true);
+        nfcAttivo = true;
+        accendiLettore();
+    }
+
     @PluginMethod
     public void nfcAnnulla(PluginCall call) {
         annullaOperazione("Annullato");
@@ -263,9 +278,15 @@ public class ImagoPlugin extends Plugin {
             operazione = null;
             chiamataNfc = null;
             try {
-                if (op.equals("scrivi")) Nfc.scrivi(tag, Nfc.messaggio(daScrivere));
-                else Nfc.blocca(tag);
-                JSObject info = Nfc.leggi(tag);
+                JSObject info;
+                if (op.equals("classic")) {
+                    info = Nfc.leggi(tag);
+                    info.put("settori", Nfc.settoriClassic(tag, chiaviClassic));
+                } else {
+                    if (op.equals("scrivi")) Nfc.scrivi(tag, Nfc.messaggio(daScrivere));
+                    else Nfc.blocca(tag);
+                    info = Nfc.leggi(tag);
+                }
                 c.resolve(info);
                 notifyListeners("tag", info);
             } catch (Exception e) {

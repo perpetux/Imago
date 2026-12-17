@@ -38,7 +38,7 @@ function testoConGs(t) { return h(t).replace(/\u001d/g, '<span class="gs">GS</sp
 var S = {
   scheda: 'scan',
   storia: carica('imago.storia', []),
-  imp: Object.assign({ scannerAvvio: true, serie: false, prodottiAuto: true, allergeni: [], suono: false, vibra: true, ignora: [] }, carica('imago.imp', {})),
+  imp: Object.assign({ scannerAvvio: true, serie: false, prodottiAuto: true, allergeni: [], suono: false, vibra: true, ignora: [], chiaviMifare: [] }, carica('imago.imp', {})),
   crea: Object.assign({ modello: 'link', dati: {}, simbolo: {}, stile: { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, formato: 'png' }, carica('imago.crea', {})),
   filtro: 'tutti', cerca: '',
   nfc: { stato: null, tag: null, attesa: null }
@@ -523,7 +523,25 @@ function vistaNfc() {
     '<button class="btn" data-a="nfc-ha">' + I('casa') + 'Home Assistant</button>' +
     '<button class="btn" data-a="nfc-cancella"' + (n.tag.scrivibile === false ? ' disabled' : '') + '>' + I('gomma') + 'Cancella</button>' +
     '<button class="btn bordo" data-a="nfc-blocca"' + (!n.tag.bloccabile ? ' disabled' : '') + '>' + I('lucchetto') + 'Blocca</button>' +
-    '<button class="btn" data-a="nfc-uid">' + I('copia') + 'UID</button></div>';
+    '<button class="btn" data-a="nfc-uid">' + I('copia') + 'UID</button>' +
+    (eClassic(n.tag) ? '<button class="btn" style="grid-column:1/-1" data-a="nfc-classic">' + I('tabella') + 'Leggi i settori</button>' : '') + '</div>';
+}
+
+function eClassic(t) { return (t.tecnologie || []).indexOf('MifareClassic') >= 0 || /MIFARE Classic/.test(t.chip || ''); }
+
+/* MIFARE Classic: settori letti con le chiavi standard (MIFARE Classic Tool) e quelle aggiunte dall'utente */
+function apriSettori(t) {
+  var l = t.settori || [], letti = l.filter(function (x) { return !x.bloccato; }).length;
+  apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="Indietro">' + I('indietro') + '</button><h2>' + h(t.chip || 'MIFARE Classic') + '</h2>' +
+    '<button class="tb" data-a="classic-copia" aria-label="Copia">' + I('copia') + '</button></div>' +
+    '<div class="tipo"><div class="q">' + I('tabella') + '</div><div><b>Settori letti: ' + letti + ' di ' + l.length + '</b><small class="mono">UID ' + h(t.uid) + '</small></div></div>' +
+    l.map(function (x) {
+      return '<div class="etichetta">Settore ' + x.settore + '<span class="sp"></span><span class="mono" style="text-transform:none;letter-spacing:0">' + (x.bloccato ? 'chiave sconosciuta' : 'chiave ' + h(x.chiave)) + '</span></div>' +
+        (x.bloccato ? '' : '<div class="grezzo mono dump">' + x.blocchi.map(h).join('\n') + '</div>');
+    }).join('') +
+    '<div class="etichetta">Chiavi aggiunte</div><div class="modulo" style="margin-top:0"><input class="input mono" id="nuova-chiave" placeholder="FFFFFFFFFFFF" maxlength="12" autocapitalize="characters" autocomplete="off">' +
+    (S.imp.chiaviMifare.length ? '<div class="chips piccole">' + S.imp.chiaviMifare.map(function (k) { return '<button class="chip" data-chiave-via="' + k + '">' + h(k) + ' ✕</button>'; }).join('') + '</div>' : '') +
+    '<button class="btn acc" data-a="classic-chiave">' + I('piu') + 'Aggiungi e rileggi</button></div>', function (p) { p._classic = t; });
 }
 
 function schedaTag(t) {
@@ -584,6 +602,7 @@ function attesaNfc(titolo, promessa, fatto) {
     if (editor) { $('#pagina').classList.remove('on'); }
     avviso(fatto);
     render();
+    if (S.nfc.dopoClassic && t && t.settori) { S.nfc.dopoClassic = false; setTimeout(function () { apriSettori(t); }, 350); }
   }, function (e) {
     var annullato = e && e.code === 'annullato';
     S.nfc.attesa = null;
@@ -734,6 +753,11 @@ document.addEventListener('click', function (ev) {
   if (t.closest('[data-filtro]')) { S.filtro = t.closest('[data-filtro]').dataset.filtro; render(); return; }
   if (t.closest('[data-rec-tipo]')) { var rt = t.closest('[data-rec-tipo]').dataset.recTipo.split(':'); bozzaNfc[+rt[0]] = { tipo: rt[1], valore: '' }; ridisegnaEditor(); return; }
   if (t.closest('[data-rec-togli]')) { bozzaNfc.splice(+t.closest('[data-rec-togli]').dataset.recTogli, 1); ridisegnaEditor(); return; }
+  if (t.closest('[data-chiave-via]')) {
+    var cv = t.closest('[data-chiave-via]').dataset.chiaveVia;
+    S.imp.chiaviMifare = S.imp.chiaviMifare.filter(function (x) { return x !== cv; }); salva('imago.imp', S.imp);
+    t.closest('[data-chiave-via]').remove(); return;
+  }
   if (t.closest('[data-rec]')) {
     var rec = S.nfc.tag.record[+t.closest('[data-rec]').dataset.rec];
     var testo = rec.tipo === 'wifi' ? 'WIFI:T:' + (rec.protezione === 'nopass' ? 'nopass' : 'WPA') + ';S:' + rec.ssid + ';P:' + rec.password + ';;' : (rec.valore || '');
@@ -783,6 +807,23 @@ document.addEventListener('click', function (ev) {
     case 'nfc-attiva': Nativo.nfcImpostazioni(); break;
     case 'nfc-finto': Nativo.simulaTag(); break;
     case 'nfc-nuovo': S.nfc.tag = null; render(); break;
+    case 'nfc-classic':
+      attesaNfc('Avvicina il badge e tienilo fermo', Nativo.nfcLeggiClassic(S.imp.chiaviMifare), 'Settori letti');
+      S.nfc.dopoClassic = true;
+      break;
+    case 'classic-copia': {
+      var tc = p._classic;
+      Nativo.copia((tc.settori || []).map(function (x) { return '+Settore: ' + x.settore + '\n' + (x.bloccato ? '--' : x.blocchi.join('\n').replace(/ /g, '')); }).join('\n')).then(function () { avviso('Copiato negli appunti'); });
+      break;
+    }
+    case 'classic-chiave': {
+      var k = ($('#nuova-chiave').value || '').replace(/\s/g, '').toUpperCase();
+      if (!/^[0-9A-F]{12}$/.test(k)) { avviso('Chiave non valida: servono 12 caratteri esadecimali'); break; }
+      if (S.imp.chiaviMifare.indexOf(k) < 0) { S.imp.chiaviMifare.push(k); salva('imago.imp', S.imp); }
+      indietro();
+      setTimeout(function () { attesaNfc('Avvicina il badge e tienilo fermo', Nativo.nfcLeggiClassic(S.imp.chiaviMifare), 'Settori letti'); S.nfc.dopoClassic = true; }, 300);
+      break;
+    }
     case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso('UID copiato negli appunti'); }); break;
     case 'nfc-scrivi': bozzaNfc = []; editorNfc(); break;
     case 'nfc-ha': {
