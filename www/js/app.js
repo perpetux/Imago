@@ -943,6 +943,8 @@ function statoFarmaci() {
   if (!m || !m.scaricato) return T('Da scaricare');
   return [m.aggiornato ? T('Elenco del') + ' ' + dataIt(m.aggiornato) : '', m.confezioni ? m.confezioni.toLocaleString(LOCALE) + ' ' + T('confezioni') : m.farmaci.toLocaleString(LOCALE) + ' ' + T('farmaci')].filter(Boolean).join(' · ');
 }
+// Donazioni (versione GitHub). Per il Play Store va tolto o sostituito con le mance di Google Play, come in Sintonia.
+var KOFI = 'https://ko-fi.com/perpetux';
 function impostazioni() {
   apriFoglio('<h3>' + T('Impostazioni') + '</h3>' +
     '<div class="etichetta">' + T('Lingua') + '</div><div class="chips piccole">' + LINGUE.map(function (l) {
@@ -961,7 +963,8 @@ function impostazioni() {
     }).join('') + '</div>' +
     '<div class="si"><span><small class="sotto" id="farmaci-stato">' + h(statoFarmaci()) + '</small></span><button class="btn" data-imp-azione="farmaci"' + (Farmaci.info().tipo === 'online' ? ' hidden' : '') + '>' + T('Aggiorna') + '</button></div>' +
     '<div class="si" style="color:var(--ink2)"><span>' + T('Versione') + '</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
-    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + T('Codice sorgente · GPL-3.0') + '</button></div>' +
+    '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + T('Codice sorgente · GPL-3.0') + '</button>' +
+    '<button data-url="' + KOFI + '">' + I('cuore') + T('Sostieni Imago su Ko-fi') + '</button></div>' +
     '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">' + T('QR Code è un marchio registrato di DENSO WAVE INCORPORATED.') + '</p>', function (f) {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');

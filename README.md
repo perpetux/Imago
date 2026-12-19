@@ -11,7 +11,7 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" alt="History" width="180">
 </p>
 
-**[Download the latest APK](https://github.com/perpetux/Imago/releases/latest)** (Android 7.0 or later).
+**[Download the latest APK](https://github.com/perpetux/Imago/releases/latest)** (Android 7.0 or later) · [Support on Ko-fi](https://ko-fi.com/perpetux)
 
 ## What it does
 
@@ -39,6 +39,11 @@ above (Open Food Facts, Open Library, MusicBrainz, UPCitemdb, AIFA, FlightView);
 this repository's releases.
 
 Permissions: camera (scanning), NFC (tags), vibration, internet (optional look-ups).
+
+## Support the project
+
+Imago is free and will stay free. If you want to help, you can buy me a coffee on
+[Ko-fi](https://ko-fi.com/perpetux) (also in the app: Settings → Support Imago on Ko-fi). Nothing is unlocked by paying.
 
 ## Versions
 

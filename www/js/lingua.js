@@ -170,6 +170,7 @@ Farmaci|Medicines|Medicamentos|Médicaments|Arzneimittel
 Aggiorna|Update|Actualizar|Mettre à jour|Aktualisieren
 Versione|Version|Versión|Version|Version
 Codice sorgente · GPL-3.0|Source code · GPL-3.0|Código fuente · GPL-3.0|Code source · GPL-3.0|Quellcode · GPL-3.0
+Sostieni Imago su Ko-fi|Support Imago on Ko-fi|Apoya Imago en Ko-fi|Soutenir Imago sur Ko-fi|Imago auf Ko-fi unterstützen
 QR Code è un marchio registrato di DENSO WAVE INCORPORATED.|QR Code is a registered trademark of DENSO WAVE INCORPORATED.|QR Code es una marca registrada de DENSO WAVE INCORPORATED.|QR Code est une marque déposée de DENSO WAVE INCORPORATED.|QR Code ist eine eingetragene Marke der DENSO WAVE INCORPORATED.
 Elenco dei farmaci aggiornato|Medicines list updated|Lista de medicamentos actualizada|Liste des médicaments mise à jour|Arzneimittelliste aktualisiert
 L'elenco dei farmaci è già aggiornato|The medicines list is up to date|La lista de medicamentos ya está actualizada|La liste des médicaments est à jour|Die Arzneimittelliste ist aktuell
