@@ -1,5 +1,5 @@
 # Costruisce l'APK di Imago (Capacitor, interfaccia in www/, plugin nativo in plugins/nativo).
-# Push su main -> pre-release "ultima"; tag v* -> Release.
+# Push su main -> pre-release "ultima"; tag v* -> Release stabile (note in docs/release/<tag>.md).
 name: App Android
 
 on:
@@ -87,5 +87,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          prerelease: true
+          prerelease: false
+          make_latest: true
+          name: Imago ${{ github.ref_name }}
+          body_path: docs/release/${{ github.ref_name }}.md
           files: imago-*.apk

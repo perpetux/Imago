@@ -2,9 +2,18 @@
 
 QR code, barcode and NFC for Android: read, create, write. Free and open source (GPL-3.0), no ads, works offline, collects no data.
 
-![Mockup](design/mockup/d-carminio.png)
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" alt="GS1 DataMatrix" width="180">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" alt="Product sheet" width="180">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" alt="Boarding pass" width="180">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" alt="Create" width="180">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" alt="NFC tag" width="180">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" alt="History" width="180">
+</p>
 
-## What it does (0.1)
+**[Download the latest APK](https://github.com/perpetux/Imago/releases/latest)** (Android 7.0 or later).
+
+## What it does
 
 - **Scan**: QR, DataMatrix, Aztec, PDF417, EAN/UPC, Code 128/39/93, ITF, Codabar. Batch mode, several codes in one
   frame, torch, zoom, scan from an image.
@@ -22,7 +31,19 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
   (AIFA list kept on the phone, updated monthly from this repository's `aifa` release), books (Open Library).
 - **History** on the phone only: search, favourites, CSV export.
 
-Download: [latest build](https://github.com/perpetux/Imago/releases/tag/ultima).
+## Privacy
+
+Imago has no account, no ads, no analytics and no server of its own. History and settings stay on the phone.
+Online look-ups are optional (Settings → "Search products online") and go straight to the public services listed
+above (Open Food Facts, Open Library, MusicBrainz, UPCitemdb, AIFA, FlightView); medicine lists are downloaded from
+this repository's releases.
+
+Permissions: camera (scanning), NFC (tags), vibration, internet (optional look-ups).
+
+## Versions
+
+- **[Releases](https://github.com/perpetux/Imago/releases/latest)**: stable versions.
+- **[`ultima`](https://github.com/perpetux/Imago/releases/tag/ultima)**: build of the latest commit, for testing.
 
 ## Languages
 
@@ -35,9 +56,10 @@ built by GitHub Actions (`.github/workflows/android.yml`). Logic tests: open `pr
 
 ## License
 
-[GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) for Google ML Kit. bwip-js (`www/vendor/`) is MIT, see its license file.
+[GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) for Google ML Kit. Third-party code: bwip-js (`www/vendor/`, MIT), zxing-cpp (Apache-2.0); interface texts and link warnings inspired by Binary Eye (MIT) and the Open Food Facts app (Apache-2.0).
 
-Medicines: AIFA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (list of packs, `dati/aifa.py`).
+Medicines (`dati/farmaci.py`): Italy AIFA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); France BDPM (open licence);
+USA FDA NDC (public domain); EU EMA (centrally authorised medicines).
 
 Product data © Open Food Facts contributors, [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 

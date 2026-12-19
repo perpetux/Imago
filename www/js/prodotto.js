@@ -84,7 +84,7 @@ function htmlProdotto(x, allergeniMiei) {
   if (val) {
     var lv = livelloVal(val.v);
     h += '<div class="val"><div class="val-cerchio" style="--c:' + lv[1] + ';--p:' + val.v + '"><b>' + val.v + '</b><small>/100</small></div>' +
-      '<div class="val-t"><b>' + lv[0] + '</b><small>' + T('Nutrizione') + ' ' + val.nutri + ' · ' + T('Additivi') + ' ' + val.additivi + ' · Bio ' + (val.bio ? T('sì') : T('no')) + '</small><em>' + T('Valutazione di Imago') + '</em></div></div>';
+      '<div class="val-t"><b>' + lv[0] + '</b><small>' + T('Nutrizione') + ' ' + val.nutri + ' · ' + T('Additivi') + ' ' + val.additivi + ' · ' + T('Biologico') + ' ' + (val.bio ? T('sì') : T('no')) + '</small><em>' + T('Valutazione di Imago') + '</em></div></div>';
   }
 
   // Nutri-Score, NOVA, Green-Score

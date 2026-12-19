@@ -1,0 +1,36 @@
+Imago legge e crea QR e codici a barre, legge e scrive tag NFC. È gratis e open source (GPL-3.0): niente pubblicità, niente account, niente tracciamento. Funziona senza internet; le ricerche online sono facoltative e si possono spegnere.
+
+SCANSIONA
+• QR, DataMatrix, Aztec, PDF417, EAN/UPC, Code 128/39/93, ITF, Codabar, GS1 DataBar, Micro QR, rMQR
+• Scansione continua, più codici nella stessa inquadratura, torcia, zoom, tocco per mettere a fuoco, lettura da immagine
+• Suono e vibrazione, codici da ignorare
+
+CAPISCE COSA LEGGE
+• Link con il dominio vero e avvisi per domini somiglianti e accorciatori
+• Wi-Fi (collegati), contatti, eventi, bonifici SEPA, avvisi pagoPA, posizioni, telefono, SMS, email
+• GS1: GTIN, lotto, scadenza, seriale, quantità, pesi, GS1 Digital Link
+• Carte d'imbarco: passeggero, voli, tratta, data, posto, codice di prenotazione, stato del volo
+• Libri (Open Library), musica (MusicBrainz), film e altri prodotti
+
+SCHEDA PRODOTTO
+• Alimenti, cosmetici e cibo per animali da Open Food Facts e dalle banche dati sorelle
+• Valutazione su 100, Nutri-Score, NOVA, Green-Score, valori nutrizionali con i livelli
+• Additivi con il rischio EFSA, allergeni (i tuoi in evidenza), ingredienti
+• Farmaci per Paese (Italia, Francia, USA, UE), con il foglio illustrativo quando c'è; Code 32
+
+CREA
+• Link, testo, Wi-Fi, contatto, evento, bonifico SEPA, GS1, qualunque codice a barre
+• Ogni codice viene riletto per controllare che si legga
+• Colori, sfondo, correzione d'errore; salvataggio in PNG o SVG
+
+NFC
+• Tipo di chip (NTAG, Ultralight, MIFARE Classic, ISO 15693…), UID, memoria, record
+• Scrivi link, testo, Wi-Fi, contatti, apertura di app, tag di Home Assistant
+• Copia, cancella, blocca (con doppia conferma)
+
+CRONOLOGIA
+• Solo sul telefono: ricerca, preferiti, esportazione CSV e JSON
+
+5 lingue: italiano, inglese, spagnolo, francese, tedesco.
+
+QR Code è un marchio registrato di DENSO WAVE INCORPORATED.

@@ -1,0 +1,1 @@
+Read and create QR codes and barcodes, read and write NFC tags. Free, no ads.

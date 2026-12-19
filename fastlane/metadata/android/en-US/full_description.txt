@@ -1,0 +1,36 @@
+Imago reads and creates QR codes and barcodes, and reads and writes NFC tags. It is free and open source (GPL-3.0): no ads, no account, no tracking. Everything works offline; online look-ups are optional and can be turned off.
+
+SCAN
+• QR, DataMatrix, Aztec, PDF417, EAN/UPC, Code 128/39/93, ITF, Codabar, GS1 DataBar, Micro QR, rMQR
+• Continuous mode, several codes in one frame, torch, zoom, tap to focus, scan from an image
+• Sound and vibration, codes to ignore
+
+UNDERSTANDS WHAT IT READS
+• Links with the real domain and warnings for look-alike domains and shorteners
+• Wi-Fi (connect), contacts, events, SEPA transfers, pagoPA notices, location, phone, SMS, email
+• GS1: GTIN, batch, expiry, serial, quantity, weights, GS1 Digital Link
+• Boarding passes: passenger, flights, route, date, seat, booking reference, flight status
+• Books (Open Library), music (MusicBrainz), films and other products
+
+PRODUCT SHEET
+• Food, cosmetics and pet food from Open Food Facts and its sister databases
+• Score out of 100, Nutri-Score, NOVA, Green-Score, nutrition facts with levels
+• Additives with EFSA risk, allergens (yours highlighted), ingredients
+• Medicines by country (Italy, France, USA, EU), with the leaflet when available
+
+CREATE
+• Link, text, Wi-Fi, contact, event, SEPA transfer, GS1, any barcode
+• Every code is read back to check it scans
+• Colours, background, error correction; save as PNG or SVG
+
+NFC
+• Chip type (NTAG, Ultralight, MIFARE Classic, ISO 15693…), UID, memory, records
+• Write links, text, Wi-Fi, contacts, app launch, Home Assistant tags
+• Copy, erase, lock (with double confirmation)
+
+HISTORY
+• On your phone only: search, favourites, CSV and JSON export
+
+5 languages: English, Italian, Spanish, French, German.
+
+QR Code is a registered trademark of DENSO WAVE INCORPORATED.

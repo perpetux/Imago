@@ -100,6 +100,8 @@ var Voli = (function () {
 
   // ---------- scheda ----------
   function chiaro(hex) {
+    var x = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(hex || '');
+    if (x) hex = x[1] + x[1] + x[2] + x[2] + x[3] + x[3];
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
     if (!m) return false;
     var c = m.slice(1).map(function (x) { return parseInt(x, 16) / 255; });
