@@ -1,6 +1,6 @@
 {
   "name": "imago",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Imago: QR, barcode e NFC (app Android con Capacitor).",
   "license": "GPL-3.0-or-later",
