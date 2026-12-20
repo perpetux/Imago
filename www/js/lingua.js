@@ -175,6 +175,8 @@ QR Code è un marchio registrato di DENSO WAVE INCORPORATED.|QR Code is a regist
 Elenco dei farmaci aggiornato|Medicines list updated|Lista de medicamentos actualizada|Liste des médicaments mise à jour|Arzneimittelliste aktualisiert
 L'elenco dei farmaci è già aggiornato|The medicines list is up to date|La lista de medicamentos ya está actualizada|La liste des médicaments est à jour|Die Arzneimittelliste ist aktuell
 Nessun codice ignorato|No ignored codes|Ningún código ignorado|Aucun code ignoré|Keine ignorierten Codes
+Cronologia non salvata: memoria del telefono piena?|History not saved: is the phone storage full?|Historial no guardado: ¿memoria del teléfono llena?|Historique non enregistré : mémoire du téléphone pleine ?|Verlauf nicht gespeichert: Telefonspeicher voll?
+Vuota|Empty|Vacío|Vide|Leer
 Tutto|All|Todo|Tout|Alles
 Alimenti|Food|Alimentos|Aliments|Lebensmittel
 Cosmetici|Cosmetics|Cosméticos|Cosmétiques|Kosmetik

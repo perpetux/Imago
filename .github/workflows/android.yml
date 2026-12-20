@@ -5,7 +5,7 @@ name: App Android
 on:
   push:
     branches: [main]
-    paths: ['www/**', 'plugins/**', 'assets/**', 'prove/**', 'package.json', 'capacitor.config.json', '.github/workflows/android.yml']
+    paths: ['www/**', 'plugins/**', 'assets/**', 'prove/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/android.yml']
     tags: ['v*']
   workflow_dispatch: {}
 
@@ -29,14 +29,13 @@ jobs:
 
       - name: Prove
         run: |
-          google-chrome --headless --no-sandbox --disable-gpu --allow-file-access-from-files --virtual-time-budget=20000 \
-            --dump-dom "file://$PWD/prove/prove.html" > esito.html
-          grep -o '<pre id="esito">[^<]*' esito.html
-          grep -q 'TUTTE OK' esito.html
+          # playwright-core fuori dal progetto: solo per lanciare le prove nel Chrome già installato
+          npm install --prefix /tmp/prove --no-audit --no-fund --no-save playwright-core
+          NODE_PATH=/tmp/prove/node_modules node prove/esegui.js /usr/bin/google-chrome
 
       - name: Progetto Android
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund # versioni fissate in package-lock.json
           cp node_modules/@capacitor/core/dist/capacitor.js www/js/capacitor.js
           npx cap add android
           npx capacitor-assets generate --android \

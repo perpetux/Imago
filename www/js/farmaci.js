@@ -26,14 +26,7 @@ var Farmaci = (function () {
   function info(p) { return PAESI.filter(function (x) { return x.id === (p || paese()); })[0] || PAESI[0]; }
 
   // ---------- archivio (IndexedDB) ----------
-  function db() {
-    return new Promise(function (ok, ko) {
-      var r = indexedDB.open('imago', 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore('file'); };
-      r.onsuccess = function () { ok(r.result); };
-      r.onerror = function () { ko(r.error); };
-    });
-  }
+  function db() { return Archivio.db(); } // archivio comune (archivio.js): IndexedDB "imago", spazio "file"
   function leggiFile(k) {
     return db().then(function (d) {
       return new Promise(function (ok) {

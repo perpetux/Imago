@@ -9,6 +9,7 @@
 <script src="../www/js/prodotto.js"></script>
 <script src="../www/js/compagnie.js"></script>
 <script src="../www/js/voli.js"></script>
+<script src="../www/js/archivio.js"></script>
 <pre id="esito"></pre>
 <script>
 var ok = 0, ko = [];
@@ -116,5 +117,41 @@ prova('volo link flightview', function () { var x = Voli.html(Voli.leggi(carta('
 prova('flightview non trovato', function () { return Voli.leggiStato('We were unable to find any flights').nonTrovato === true; });
 prova('bwip svg', function () { return /^<svg/.test(svg('qrcode', 'x', { colore: '#1f1c18', sfondo: 'trasparente' })) ; });
 prova('bwip errore ean', function () { try { disegna(c, 'ean13', 'abc', {}, 2); return 'nessun errore'; } catch (e) { return /cifre/.test(e.message) || e.message; } });
-document.getElementById('esito').textContent = (ko.length ? 'ERRORI ' + ko.length + '\n' + ko.join('\n') + '\n' : 'TUTTE OK ') + ok + ' riuscite';
+// ---------- archivio (IndexedDB): prove asincrone, poi l'esito ----------
+function attesa(nome, p) { return p.then(function (r) { if (r === true) ok++; else ko.push(nome + ': ' + JSON.stringify(r)); }, function (e) { ko.push(nome + ': ' + (e && e.message || e)); }); }
+function richiesta(r) { return new Promise(function (s, n) { r.onsuccess = function () { s(r.result); }; r.onerror = function () { n(r.error); }; }); }
+function voceProva(i, extra) { return { id: 'v' + i, ora: i, origine: 'letto', formato: 'QR', testo: 'Prodotto A ' + i, off: { p: { ingredienti: extra || '' } } }; }
+richiesta(indexedDB.deleteDatabase('imago')).then(function () {
+  // archivio della 1.0.1: versione 1, solo lo spazio "file" con un elenco dei farmaci
+  var r = indexedDB.open('imago', 1);
+  r.onupgradeneeded = function () { r.result.createObjectStore('file'); };
+  return richiesta(r).then(function (d) {
+    return new Promise(function (s) { var tx = d.transaction('file', 'readwrite'); tx.objectStore('file').put({ n: 7 }, 'farmaci-IT'); tx.oncomplete = function () { d.close(); s(); }; });
+  });
+}).then(function () {
+  localStorage.setItem('imago.storia', JSON.stringify([voceProva(2), voceProva(1)]));
+  return attesa('archivio sposta la cronologia', Archivio.caricaStoria().then(function (l) {
+    return l.length === 2 && l[0].id === 'v2' && localStorage.getItem('imago.storia') === null && !Archivio.locale() || { l: l.length, ls: localStorage.getItem('imago.storia') };
+  }));
+}).then(function () {
+  return attesa('archivio tiene i farmaci della 1.0.1', Archivio.leggi('file', 'farmaci-IT').then(function (v) { return v && v.n === 7 || v; }));
+}).then(function () {
+  return attesa('archivio cronologia salvata', Archivio.leggi('dati', 'storia').then(function (l) { return Array.isArray(l) && l.length === 2 || l; }));
+}).then(function () {
+  // scritture ravvicinate: vince l'ultima
+  Archivio.salvaStoria([voceProva(1)]); Archivio.salvaStoria([voceProva(2), voceProva(1)]);
+  return attesa('archivio ultima scrittura', Archivio.salvaStoria([voceProva(3), voceProva(2), voceProva(1)]).then(function () {
+    return Archivio.leggi('dati', 'storia');
+  }).then(function (l) { return l.length === 3 && l[0].id === 'v3' || l.length; }));
+}).then(function () {
+  // oltre il limite di localStorage (circa 5 MB): 2000 voci da 4 KB
+  var errori = 0; Archivio.suErrore(function () { errori++; });
+  var pezzo = new Array(4097).join('x'), l = [];
+  for (var i = 0; i < 2000; i++) l.push(voceProva(i, pezzo));
+  return attesa('archivio cronologia grande', Archivio.salvaStoria(l).then(function () { return Archivio.leggi('dati', 'storia'); }).then(function (x) {
+    return errori === 0 && x.length === 2000 && x[1999].off.p.ingredienti.length === 4096 || { errori: errori, n: x && x.length };
+  }));
+}).catch(function (e) { ko.push('archivio: ' + (e && e.message || e)); }).then(function () {
+  document.getElementById('esito').textContent = (ko.length ? 'ERRORI ' + ko.length + '\n' + ko.join('\n') + '\n' : 'TUTTE OK ') + ok + ' riuscite';
+});
 </script>

@@ -37,7 +37,7 @@ function testoConGs(t) { return h(t).replace(/\u001d/g, '<span class="gs">GS</sp
 // ---------- stato ----------
 var S = {
   scheda: 'scan',
-  storia: carica('imago.storia', []),
+  storia: [], // caricata all'avvio da Archivio (IndexedDB)
   imp: Object.assign({ scannerAvvio: true, serie: false, prodottiAuto: true, allergeni: [], suono: false, vibra: true, ignora: [], chiaviMifare: [] }, carica('imago.imp', {})),
   crea: Object.assign({ modello: 'link', dati: {}, simbolo: {}, stile: { colore: '#1f1c18', sfondo: '#ffffff', ec: 'M' }, formato: 'png' }, carica('imago.crea', {})),
   filtro: 'tutti', cerca: '',
@@ -45,7 +45,10 @@ var S = {
 };
 function carica(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function salva(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
-function salvaStoria() { if (S.storia.length > 2000) S.storia.length = 2000; salva('imago.storia', S.storia); }
+var MAX_STORIA = 2000;
+var storiaPronta = false;
+function salvaStoria() { if (S.storia.length > MAX_STORIA) S.storia.length = MAX_STORIA; if (storiaPronta) Archivio.salvaStoria(S.storia); }
+Archivio.suErrore(function () { avviso(T('Cronologia non salvata: memoria del telefono piena?')); });
 
 function aggiungiLetto(c) {
   var e = { id: id(), ora: c.ora || Date.now(), origine: 'letto', formato: c.formato, testo: c.testo, grezzo: c.grezzo };
@@ -758,7 +761,7 @@ function vistaStoria() {
     '<div class="chips piccole" style="margin-bottom:12px">' + [['tutti', T('Tutti')], ['letti', T('Letti')], ['creati', T('Creati')], ['preferiti', T('Preferiti')]].map(function (x) {
       return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-filtro="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>' +
-    (l.length ? '<div class="righe">' + l.slice(0, 300).map(rigaStoria).join('') + '</div>' : '<div class="vuoto">' + (S.storia.length ? T('Nessun risultato') : 'Vuota') + '</div>');
+    (l.length ? '<div class="righe">' + l.slice(0, 300).map(rigaStoria).join('') + '</div>' : '<div class="vuoto">' + (S.storia.length ? T('Nessun risultato') : T('Vuota')) + '</div>');
 }
 $('#vista').addEventListener('input', function (e) {
   if (e.target.id !== 'cerca') return;
@@ -1006,4 +1009,12 @@ function impostazioni() {
 
 // ---------- avvio ----------
 render();
+Archivio.caricaStoria().then(function (l) {
+  // le voci aggiunte prima che la cronologia fosse pronta restano in testa
+  var nuove = S.storia.filter(function (e) { return !l.some(function (x) { return x.id === e.id; }); });
+  S.storia = nuove.concat(l);
+  storiaPronta = true;
+  if (nuove.length) salvaStoria();
+  if (!pile.length && (S.scheda === 'storia' || S.scheda === 'scan')) render(); // senza disturbare un foglio o una pagina aperti
+});
 if (Nativo.nativo && S.imp.scannerAvvio) setTimeout(function () { scansiona(false); }, 250);
