@@ -1,6 +1,6 @@
 # Imago
 
-QR code, barcode and NFC for Android: read, create, write. Free and open source (GPL-3.0), no ads, works offline, collects no data.
+QR code, barcode and NFC for Android: read, create, write. Free and open source (GPL-3.0), no ads, no account, works offline.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" alt="GS1 DataMatrix" width="180">
@@ -33,10 +33,17 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
 
 ## Privacy
 
-Imago has no account, no ads, no analytics and no server of its own. History and settings stay on the phone.
-Online look-ups are optional (Settings → "Search products online") and go straight to the public services listed
-above (Open Food Facts, Open Library, MusicBrainz, UPCitemdb, AIFA, FlightView); medicine lists are downloaded from
-this repository's releases.
+Imago has no account, no ads and no server of its own, and its author receives no data. What you scan is read on the
+phone; history and settings are stored on the phone and, if Android backup is on, may be included in your own Google backup.
+
+- **Google ML Kit**, the library that reads the codes, sends Google technical data for diagnostics and usage analytics
+  (device model, app version, performance, a per-installation identifier):
+  [Google's disclosure](https://developers.google.com/ml-kit/android-data-disclosure).
+- **Online look-ups** send the code or the words you search to the public services listed above (Open Food Facts and its
+  sister sites, Open Library, MusicBrainz and Cover Art Archive, UPCitemdb, AIFA, CIMA for Spain, FlightView). Automatic
+  product look-ups can be turned off in Settings → "Look up products online".
+- **Also downloaded**: medicine lists from this repository's releases, airline logos from pics.avs.io, product pictures
+  from the service that found them.
 
 Permissions: camera (scanning), NFC (tags), vibration, internet (optional look-ups).
 

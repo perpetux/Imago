@@ -1,4 +1,4 @@
-Imago legge e crea QR e codici a barre, legge e scrive tag NFC. È gratis e open source (GPL-3.0): niente pubblicità, niente account, niente tracciamento. Funziona senza internet; le ricerche online sono facoltative e si possono spegnere.
+Imago legge e crea QR e codici a barre, legge e scrive tag NFC. È gratis e open source (GPL-3.0): niente pubblicità, niente account. Lettura e creazione funzionano senza internet; le ricerche online automatiche si possono spegnere.
 
 SCANSIONA
 • QR, DataMatrix, Aztec, PDF417, EAN/UPC, Code 128/39/93, ITF, Codabar, GS1 DataBar, Micro QR, rMQR

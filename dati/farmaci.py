@@ -17,7 +17,7 @@ Formato (versione 2):
   EU (EMA): nessuna confezione; ogni farmaco ha in più [6] indirizzo della scheda EMA e [7] stato A|R.
 Stato: A autorizzata/attiva, S sospesa, R ritirata o non più in commercio.
 """
-import csv, gzip, hashlib, io, json, os, sys, urllib.request, zipfile
+import csv, datetime, gzip, hashlib, io, json, os, sys, urllib.request, zipfile
 from collections import OrderedDict
 from email.utils import parsedate_to_datetime
 
@@ -121,7 +121,14 @@ def francia():
 
 
 # ---------- Stati Uniti: FDA National Drug Code Directory ----------
+def stato_ndc(fine, oggi):
+    """ENDMARKETINGDATE (AAAAMMGG) può essere futura: la confezione è ritirata solo quando la data è passata."""
+    fine = (fine or '').strip()
+    return 'R' if fine and fine < oggi else 'A'
+
+
 def stati_uniti():
+    oggi = datetime.date.today().strftime('%Y%m%d')
     zipdati, quando = scarica('https://www.accessdata.fda.gov/cder/ndctext.zip')
     z = zipfile.ZipFile(io.BytesIO(zipdati))
     leggi = lambda n: list(csv.DictReader(io.StringIO(z.read(n).decode('latin-1')), delimiter='\t'))
@@ -139,7 +146,7 @@ def stati_uniti():
         altri = [ndc.replace('-', '')]
         if len(parti) == 3:   # forma a 11 cifre (5-4-2) usata da molti sistemi
             altri.append(parti[0].zfill(5) + parti[1].zfill(4) + parti[2].zfill(2))
-        stato = 'R' if k.get('ENDMARKETINGDATE') else 'A'
+        stato = stato_ndc(k.get('ENDMARKETINGDATE'), oggi)
         e.confezione(f, ndc, k['PACKAGEDESCRIPTION'].strip(), p['PRODUCTTYPENAME'].strip().title(), p['DOSAGEFORMNAME'].strip().title(), stato, altri)
     return [zipdati], {'fonte': 'FDA, National Drug Code Directory', 'licenza': 'Public domain', 'url': 'https://www.fda.gov/drugs/drug-approvals-and-databases/national-drug-code-directory',
                        'aggiornato': quando, 'codice': 'NDC', 'prefisso': '',
@@ -174,6 +181,9 @@ def europa():
                     'aggiornato': quando, 'codice': '', 'prefisso': '', 'link': {}}, e
 
 
+# da aumentare quando cambia il modo di leggere una fonte: l'elenco si ripubblica anche se la fonte è la stessa
+REVISIONE = {'US': b'2'}
+
 PAESI = {'IT': italia, 'FR': francia, 'US': stati_uniti, 'EU': europa}
 
 
@@ -187,7 +197,7 @@ def main():
         if os.path.exists(p):
             meta_attuale = json.load(open(p))
     sorgenti, info, e = PAESI[paese]()
-    sha = hashlib.sha256(b''.join(hashlib.sha256(s).digest() for s in sorgenti)).hexdigest()
+    sha = hashlib.sha256(b''.join(hashlib.sha256(s).digest() for s in sorgenti) + REVISIONE.get(paese, b'')).hexdigest()
     if meta_attuale and meta_attuale.get('sha') == sha:
         print('Elenco %s invariato (%s)' % (paese, info['aggiornato']))
         sys.exit(3)

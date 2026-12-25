@@ -185,7 +185,7 @@ function apriProdottoCodice(codice, titolo) {
     if (!r) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Non trovato') + '</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
     if (r.tipo !== 'limite') p._ris = r;
     mostraEsito(htmlCodice(r));
-  }, function () { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>'); });
+  }, function () { if ($('#pagina')._codice === codice) mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Nessuna connessione a Internet') + '</span></div>'); });
 }
 function apriLibroIsbn(isbn) { apriProdottoCodice(isbn, T('Libro')); }
 
@@ -231,7 +231,7 @@ document.addEventListener('click', function (ev) {
     return;
   }
   var a = t.closest('[data-codfarm]');
-  if (a) { Farmaci.perCodice(a.dataset.codfarm).then(function (s) { if (s) { if (pile[pile.length - 1] === 'pagina') { $('#pagina').innerHTML = testaPagina(T('Farmaco')) + htmlFarmaco(s); $('#pagina')._farmaco = s; $('#pagina').scrollTop = 0; } else apriFarmaco(s); } }); return; }
+  if (a) { Farmaci.perCodice(a.dataset.codfarm).then(function (s) { if (s) { apriFarmaco(s); } }); return; }
   var pr = t.closest('[data-prodotto]');
   if (pr) { apriProdottoCodice(pr.dataset.prodotto); return; }
   var c32 = t.closest('[data-code32]');

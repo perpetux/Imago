@@ -8,6 +8,8 @@ var Nativo = (function () {
 
   function finto(nome) { return Promise.reject(Object.assign(new Error('Non disponibile nel browser'), { code: 'browser', nome: nome })); }
 
+  function altroTag() { return Promise.reject(Object.assign(new Error('Non è il tag mostrato'), { code: 'altro' })); }
+
   // codici di esempio per provare l'interfaccia nel browser
   var ESEMPI = [
     { formato: 'DataMatrix', testo: '0108001234567897' + '10L2412A\u001d' + '17270331' + '211000245\u001d' + '3012' },
@@ -54,11 +56,13 @@ var Nativo = (function () {
     nfcImpostazioni: function () { return P ? P.nfcImpostazioni() : Promise.resolve(); },
     nfcAscolta: function () { return P ? P.nfcAscolta() : Promise.resolve(); },
     nfcFerma: function () { return P ? P.nfcFerma() : Promise.resolve(); },
-    nfcScrivi: function (record) {
-      if (P) return P.nfcScrivi({ record: record });
+    // uid: se indicato, l'operazione riesce solo su quel tag
+    nfcScrivi: function (record, uid) {
+      if (P) return P.nfcScrivi({ record: record, uid: uid || '' });
+      if (uid && uid !== tagFinto.uid) return altroTag();
       return new Promise(function (ok) { setTimeout(function () { tagFinto.record = record; ok(tagFinto); }, 1200); });
     },
-    nfcBlocca: function () { return P ? P.nfcBlocca() : Promise.resolve(Object.assign({}, tagFinto, { scrivibile: false })); },
+    nfcBlocca: function (uid) { return P ? P.nfcBlocca({ uid: uid || '' }) : uid !== tagFinto.uid ? altroTag() : Promise.resolve(Object.assign({}, tagFinto, { scrivibile: false })); },
     nfcLeggiClassic: function (chiavi) {
       if (P) return P.nfcLeggiClassic({ chiavi: chiavi || [] });
       var settori = [];

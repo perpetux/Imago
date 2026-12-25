@@ -58,7 +58,7 @@ prova('testo', function () { return interpreta({ formato: 'QR', testo: 'ciao mon
 // creazione + rilettura logica
 prova('crea wifi', function () { var t = testoModello('wifi', { ssid: 'Rete;A', password: 'p:w' }).testo; var r = interpreta({ formato: 'QR', testo: t }); return r.campi[0].valore === 'Rete;A' && r.campi[1].valore === 'p:w' || t; });
 prova('crea sepa', function () { var t = testoModello('bonifico', { beneficiario: 'Utente A', iban: 'IT60 X054 2811 1010 0000 0123 456', importo: '12,5', causale: 'Quota' }).testo; var r = interpreta({ formato: 'QR', testo: t }); return r.tipo === 'bonifico' && !r.avvisi.length && r.campi.filter(function (c) { return c.nome === 'Importo'; })[0].valore.indexOf('12,50') >= 0 || [t, r.campi]; });
-prova('crea gs1', function () { var t = testoModello('gs1', { gtin: '800123456789', lotto: 'L1', scadenza: '2027-03-31' }).testo; return t === '(01)08001234567897(17)270331(10)L1' || t; });
+prova('crea gs1', function () { var t = testoModello('gs1', { gtin: '8001234567897', lotto: 'L1', scadenza: '2027-03-31' }).testo; return t === '(01)08001234567897(17)270331(10)L1' || t; });
 prova('crea gs1 da EAN-13 completo', function () { var t = testoModello('gs1', { gtin: '8001234567897' }).testo; return t === '(01)08001234567897' || t; });
 prova('crea contatto', function () { var t = testoModello('contatto', { nome: 'Utente', cognome: 'B', telefono: '123' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[0].valore === 'Utente B' || t; });
 prova('crea evento', function () { var t = testoModello('evento', { titolo: 'R', inizio: '2027-01-15T09:30' }).testo; return interpreta({ formato: 'QR', testo: t }).campi[1].valore === '15 gen 2027 09:30' || t; });
@@ -115,6 +115,32 @@ prova('flightview', function () {
 });
 prova('volo link flightview', function () { var x = Voli.html(Voli.leggi(carta('UTENTE/A', [tratta('A', 'CTA', 'FCO', 'AZ', '1754', 330, '1A')]), new Date(2026, 10, 21))); return x.indexOf('flightview.com/flight-tracker/AZ/1754?date=20261126') > 0 && /depapt=CTA/.test(x) && x.indexOf('google') < 0 || x; });
 prova('flightview non trovato', function () { return Voli.leggiStato('We were unable to find any flights').nonTrovato === true; });
+function letto(t, f) { return interpreta({ formato: f || 'QR', testo: t }); }
+prova('sms con %', function () { var r = letto('SMSTO:123:sconto 50% oggi'); return r.tipo === 'sms' && r.campi[1].valore === 'sconto 50% oggi' && r.azioni[0].dati === 'smsto:123?body=sconto%2050%25%20oggi' || r; });
+prova('sms codificato', function () { return letto('sms:123?body=a%20b').campi[1].valore === 'a b'; });
+prova('mailto con %', function () { var r = letto('mailto:a%zz@example.org'); return r.tipo === 'email' && r.campi[0].valore === 'a%zz@example.org' || r; });
+prova('contenuto imprevisto', function () { var r = letto({ a: 1 }); return r.tipo === 'testo' && Array.isArray(r.azioni) || r; });
+prova('wifi senza tipo', function () { var r = letto('WIFI:S:Rete A;P:password;;'); return r.azioni[0].dati.protezione === 'WPA' && r.campi[2].valore === 'WPA' || r; });
+prova('wifi aperta', function () { return letto('WIFI:S:Rete A;;').azioni[0].dati.protezione === 'nopass'; });
+prova('importi', function () {
+  var x = [['12', 12], ['12,5', 12.5], ['12.50', 12.5], ['1.234,50', 1234.5], ['1,234.50', 1234.5], ['1.234.567', 1234567], ['€ 1 234,5', 1234.5], ['0,01', 0.01]].filter(function (c) { return leggiImporto(c[0]) !== c[1]; });
+  var no = ['1.234', '1,234', '12,345', '1.2.3', '12.34,5', 'abc', '-5', ''].filter(function (s) { return !isNaN(leggiImporto(s)); });
+  return !x.length && !no.length || [x, no];
+});
+prova('sepa importo ambiguo', function () { return !!testoModello('bonifico', { beneficiario: 'Utente A', iban: 'IT60X0542811101000000123456', importo: '1.234' }).errore; });
+prova('gs1 gtin completi', function () {
+  var x = [['012345678905', '00012345678905'], ['8001234567897', '08001234567897'], ['96385074', '00000096385074'], ['08001234567897', '08001234567897']].filter(function (c) { return testoModello('gs1', { gtin: c[0] }).testo !== '(01)' + c[1]; });
+  return !x.length || x;
+});
+prova('gs1 gtin mai completati di nascosto', function () {
+  var x = ['8001234567890', '800123456789', '012345678900', '9638507', '12345'].filter(function (g) { return !testoModello('gs1', { gtin: g }).errore; });
+  return !x.length && /8001234567897/.test(testoModello('gs1', { gtin: '800123456789' }).errore) || x;
+});
+prova('limite senza perdere i preferiti', function () {
+  var l = []; for (var i = 0; i < 2010; i++) l.push({ id: i, preferito: i >= 2005 });
+  var x = Archivio.sfoltisci(l, 2000);
+  return x.length === 2005 && x[0].id === 0 && x[2004].id === 2009 || x.length;
+});
 prova('bwip svg', function () { return /^<svg/.test(svg('qrcode', 'x', { colore: '#1f1c18', sfondo: 'trasparente' })) ; });
 prova('bwip errore ean', function () { try { disegna(c, 'ean13', 'abc', {}, 2); return 'nessun errore'; } catch (e) { return /cifre/.test(e.message) || e.message; } });
 // ---------- archivio (IndexedDB): prove asincrone, poi l'esito ----------

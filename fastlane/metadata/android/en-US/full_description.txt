@@ -1,4 +1,4 @@
-Imago reads and creates QR codes and barcodes, and reads and writes NFC tags. It is free and open source (GPL-3.0): no ads, no account, no tracking. Everything works offline; online look-ups are optional and can be turned off.
+Imago reads and creates QR codes and barcodes, and reads and writes NFC tags. It is free and open source (GPL-3.0): no ads, no account. Reading and creating codes works offline; automatic online look-ups can be turned off.
 
 SCAN
 • QR, DataMatrix, Aztec, PDF417, EAN/UPC, Code 128/39/93, ITF, Codabar, GS1 DataBar, Micro QR, rMQR

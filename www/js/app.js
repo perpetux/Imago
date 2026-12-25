@@ -45,10 +45,13 @@ var S = {
 };
 function carica(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function salva(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
-var MAX_STORIA = 2000;
+var MAX_STORIA = 2000; // esclusi i preferiti
 var storiaPronta = false;
-function salvaStoria() { if (S.storia.length > MAX_STORIA) S.storia.length = MAX_STORIA; if (storiaPronta) Archivio.salvaStoria(S.storia); }
-Archivio.suErrore(function () { avviso(T('Cronologia non salvata: memoria del telefono piena?')); });
+function salvaStoria() { S.storia = Archivio.sfoltisci(S.storia, MAX_STORIA); if (storiaPronta) Archivio.salvaStoria(S.storia); }
+Archivio.suErrore(function (e) {
+  avviso(e && e.name === 'QuotaExceededError' ? T('Cronologia non salvata: memoria del telefono piena?') : T('Cronologia non salvata: chiudi e riapri l\'app'));
+});
+Archivio.suRiserva(function () { avviso(T('Cronologia non disponibile: chiudi e riapri l\'app')); });
 
 function aggiungiLetto(c) {
   var e = { id: id(), ora: c.ora || Date.now(), origine: 'letto', formato: c.formato, testo: c.testo, grezzo: c.grezzo };
@@ -89,6 +92,8 @@ Nativo.suIndietro(function () {
 
 function apriPagina(html, dopo) {
   var p = $('#pagina');
+  // la pagina è una sola e si riusa: senza azzerare questi, una risposta in ritardo finirebbe sotto un altro codice
+  p._voce = p._r = p._codice = p._ris = p._farmaco = p._voci = p._classic = null;
   p.innerHTML = html;
   p.scrollTop = 0;
   p.setAttribute('aria-hidden', 'false');
@@ -286,7 +291,7 @@ function apriVoce(idv) {
           if ($('#pagina')._voce !== e) return;
           if (sc) farmaco(sc);
           else mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + T('Codice AIC non presente nell\'elenco AIFA') + '</span></div>');
-        }, function (err) { mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + h(err.message) + '</span></div>'); });
+        }, function (err) { if ($('#pagina')._voce === e) mostraEsito('<div class="avviso">' + I('avviso') + '<span>' + h(err.message) + '</span></div>'); });
         return;
       }
       if (!prod) return;
@@ -350,10 +355,11 @@ function intestazione(titolo, icona) {
 function cercaProdotto(codice, e) {
   mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>' + T('Ricerca in corso…') + '</small></div></div>');
   cercaCodice(codice).then(function (r) {
+    // il risultato si salva nella sua voce anche se intanto si è aperta un'altra pagina
+    if (e && r && r.tipo === 'off') { e.off = r.x; salvaStoria(); }
+    else if (e && r && r.tipo !== 'limite') { e.altro = r; salvaStoria(); }
     if ($('#pagina')._voce !== e) return;
     if (!r) return mostraEsito('<div class="scheda-prodotto"><div><b>' + T('Non trovato') + '</b><small>' + h(codice) + '</small></div><button class="btn" style="margin-left:auto" data-web="' + h(codice) + '">' + T('Cerca nel web') + '</button></div>');
-    if (e && r.tipo === 'off') { e.off = r.x; salvaStoria(); }
-    else if (e && r.tipo !== 'limite') { e.altro = r; salvaStoria(); }
     if (r.tipo === 'musica') intestazione(T('Musica'), 'nota');
     mostraEsito(htmlCodice(r));
   }, function () {
@@ -895,19 +901,23 @@ document.addEventListener('click', function (ev) {
       break;
     }
     case 'nfc-copia': copiaTag(); break;
-    case 'nfc-cancella':
+    case 'nfc-cancella': {
+      var uidC = S.nfc.tag.uid; // il tag mostrato adesso, non un altro avvicinato durante la conferma
       conferma(T('Vuoi cancellare il contenuto del tag?'), null, T('Cancella'), true).then(function (ok) {
-        if (ok) attesaNfc(T('Avvicina il tag da cancellare'), Nativo.nfcScrivi([]), T('Tag cancellato'));
+        if (ok) attesaNfc(T('Avvicina il tag da cancellare'), Nativo.nfcScrivi([], uidC), T('Tag cancellato'));
       });
       break;
-    case 'nfc-blocca':
+    }
+    case 'nfc-blocca': {
+      var uidB = S.nfc.tag.uid;
       conferma(T('Vuoi bloccare il tag?'), T('Il blocco non si può annullare: il tag non si potrà più scrivere né cancellare.'), T('Continua'), true).then(function (ok) {
         if (!ok) return;
         return conferma(T('Bloccare il tag per sempre?'), null, T('Blocca'), true);
       }).then(function (ok) {
-        if (ok) attesaNfc(T('Avvicina il tag da bloccare'), Nativo.nfcBlocca(), T('Tag bloccato'));
+        if (ok) attesaNfc(T('Avvicina il tag da bloccare'), Nativo.nfcBlocca(uidB), T('Tag bloccato'));
       });
       break;
+    }
     case 'nfc-annulla': chiudiFoglio(); break;
     case 'rec-aggiungi': bozzaNfc.push({ tipo: 'uri', valore: '' }); ridisegnaEditor(); break;
     case 'rec-scrivi': {

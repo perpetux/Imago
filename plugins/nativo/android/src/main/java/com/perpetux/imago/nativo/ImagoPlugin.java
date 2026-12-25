@@ -65,6 +65,7 @@ public class ImagoPlugin extends Plugin {
     private String operazione;          // "scrivi" | "blocca" | "classic" | null
     private final ArrayList<String> chiaviClassic = new ArrayList<>();
     private JSONArray daScrivere;
+    private String uidAtteso = "";      // se non vuoto, l'operazione vale solo per questo tag
     private PluginCall chiamataNfc;
 
     // ---------- tasto indietro ----------
@@ -261,6 +262,7 @@ public class ImagoPlugin extends Plugin {
         JSArray r = call.getArray("record");
         annullaOperazione("Sostituito da una nuova operazione");
         daScrivere = r == null ? new JSONArray() : r;
+        uidAtteso = call.getString("uid", "");
         operazione = "scrivi";
         chiamataNfc = call;
         call.setKeepAlive(true);
@@ -272,6 +274,12 @@ public class ImagoPlugin extends Plugin {
     @PluginMethod
     public void nfcBlocca(PluginCall call) {
         annullaOperazione("Sostituito da una nuova operazione");
+        String uid = call.getString("uid", "");
+        if (uid == null || uid.isEmpty()) { // il blocco è definitivo: mai senza sapere quale tag
+            call.reject("Non è il tag mostrato", "altro");
+            return;
+        }
+        uidAtteso = uid;
         operazione = "blocca";
         chiamataNfc = call;
         call.setKeepAlive(true);
@@ -309,6 +317,7 @@ public class ImagoPlugin extends Plugin {
         }
         operazione = null;
         daScrivere = null;
+        uidAtteso = "";
     }
 
     private void accendiLettore() {
@@ -343,9 +352,13 @@ public class ImagoPlugin extends Plugin {
         String op = operazione;
         PluginCall c = chiamataNfc;
         if (op != null && c != null) {
+            String atteso = uidAtteso;
             operazione = null;
             chiamataNfc = null;
+            uidAtteso = "";
             try {
+                if (atteso != null && !atteso.isEmpty() && !atteso.equals(Nfc.hex(tag.getId(), ":")))
+                    throw new java.io.IOException("Non è il tag mostrato");
                 JSObject info;
                 if (op.equals("classic")) {
                     info = Nfc.leggi(tag);
@@ -442,18 +455,23 @@ public class ImagoPlugin extends Plugin {
         String pw = call.getString("password", "");
         String prot = call.getString("protezione", "WPA");
         if (Build.VERSION.SDK_INT >= 30) {
-            WifiNetworkSuggestion.Builder b = new WifiNetworkSuggestion.Builder().setSsid(ssid);
             if ("WEP".equalsIgnoreCase(prot)) {
                 call.reject("Le reti WEP non si possono aggiungere in automatico", "wep");
                 return;
             }
-            if (!"nopass".equalsIgnoreCase(prot) && !pw.isEmpty()) b.setWpa2Passphrase(pw);
-            if (call.getBoolean("nascosta", false)) b.setIsHiddenSsid(true);
             ArrayList<WifiNetworkSuggestion> l = new ArrayList<>();
             try {
+                WifiNetworkSuggestion.Builder b = new WifiNetworkSuggestion.Builder().setSsid(ssid);
+                if (!"nopass".equalsIgnoreCase(prot) && !pw.isEmpty()) {
+                    if ("SAE".equalsIgnoreCase(prot) || "WPA3".equalsIgnoreCase(prot)) b.setWpa3Passphrase(pw);
+                    else b.setWpa2Passphrase(pw);
+                }
+                if (call.getBoolean("nascosta", false)) b.setIsHiddenSsid(true);
                 l.add(b.build());
             } catch (Exception e) {
-                call.reject(e.getMessage());
+                // Android accetta solo password ASCII: si copia e si apre la schermata del Wi-Fi
+                copiaTesto(pw);
+                avvia(call, new Intent(Settings.ACTION_WIFI_SETTINGS));
                 return;
             }
             Intent i = new Intent(Settings.ACTION_WIFI_ADD_NETWORKS);

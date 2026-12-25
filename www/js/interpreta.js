@@ -242,6 +242,14 @@ function euro(x) { return x.toLocaleString(LOCALE, { style: 'currency', currency
  * { tipo, titolo, campi:[{nome, valore, mono?, evidenza?}], azioni:[{id, nome, dati}], avvisi:[], gs1? }
  */
 function interpreta(codice) {
+  // un contenuto imprevisto non deve mai bloccare la cronologia: al peggio si mostra come testo
+  try { return interpretaContenuto(codice); }
+  catch (e) { return { tipo: 'testo', titolo: T('Testo'), campi: [], azioni: [], avvisi: [] }; }
+}
+/** decodeURIComponent che lascia il testo com'è se contiene un % qualsiasi ("sconto 50%"). */
+function decodifica(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+
+function interpretaContenuto(codice) {
   var t = codice.testo || '', f = codice.formato || '';
   var r = { tipo: 'testo', titolo: T('Testo'), campi: [], azioni: [], avvisi: [] };
   var tl = t.trim(), su = tl.toUpperCase();
@@ -312,7 +320,7 @@ function interpreta(codice) {
   // Wi-Fi
   if (su.indexOf('WIFI:') === 0) {
     var w = proprieta(tl.slice(5), ';');
-    var prot = (w.T || 'nopass').toUpperCase();
+    var prot = (w.T || (w.P ? 'WPA' : 'nopass')).toUpperCase(); // senza T ma con la password: la rete è protetta
     r.tipo = 'wifi'; r.titolo = T('Rete Wi-Fi');
     r.campi.push({ nome: T('Rete'), valore: w.S || '' });
     if (w.P) r.campi.push({ nome: T('Password'), valore: w.P, mono: true });
@@ -399,15 +407,15 @@ function interpreta(codice) {
   if (sms) {
     r.tipo = 'sms'; r.titolo = 'SMS';
     r.campi.push({ nome: T('Numero'), valore: sms[1], mono: true });
-    if (sms[2]) r.campi.push({ nome: T('Testo'), valore: decodeURIComponent(sms[2]) });
-    r.azioni.push({ id: 'apri', nome: T('Invia SMS'), dati: 'smsto:' + sms[1] + (sms[2] ? '?body=' + encodeURIComponent(decodeURIComponent(sms[2])) : '') });
+    if (sms[2]) r.campi.push({ nome: T('Testo'), valore: decodifica(sms[2]) });
+    r.azioni.push({ id: 'apri', nome: T('Invia SMS'), dati: 'smsto:' + sms[1] + (sms[2] ? '?body=' + encodeURIComponent(decodifica(sms[2])) : '') });
     return r;
   }
   if (/^mailto:/i.test(tl) || su.indexOf('MATMSG:') === 0) {
     var to, sub = '', body = '';
     if (/^mailto:/i.test(tl)) {
       var u = tl.slice(7).split('?');
-      to = decodeURIComponent(u[0]);
+      to = decodifica(u[0]);
       new URLSearchParams(u[1] || '').forEach(function (v, k) { if (k.toLowerCase() === 'subject') sub = v; if (k.toLowerCase() === 'body') body = v; });
     } else {
       var mm = proprieta(tl.slice(7), ';'); to = mm.TO || ''; sub = mm.SUB || ''; body = mm.BODY || '';

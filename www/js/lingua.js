@@ -325,6 +325,10 @@ Seriale|Serial|Serie|Numéro de série|Seriennummer
 Quantità|Quantity|Cantidad|Quantité|Menge
 Valore|Value|Valor|Valeur|Wert
 Code 32 (farmaci)|Code 32 (Italian medicines)|Code 32 (medicamentos italianos)|Code 32 (médicaments italiens)|Code 32 (italienische Arzneimittel)
+Cronologia non salvata: chiudi e riapri l'app|History not saved: close and reopen the app|Historial no guardado: cierra y vuelve a abrir la app|Historique non enregistré : fermez et rouvrez l'application|Verlauf nicht gespeichert: App schließen und neu öffnen
+Cronologia non disponibile: chiudi e riapri l'app|History not available: close and reopen the app|Historial no disponible: cierra y vuelve a abrir la app|Historique indisponible : fermez et rouvrez l'application|Verlauf nicht verfügbar: App schließen und neu öffnen
+Non è il tag mostrato|This is not the tag shown|No es la etiqueta mostrada|Ce n'est pas le tag affiché|Das ist nicht der angezeigte Tag
+GTIN non valido. Con la cifra di controllo: {g}|Invalid GTIN. With the check digit: {g}|GTIN no válido. Con el dígito de control: {g}|GTIN non valide. Avec le chiffre de contrôle : {g}|Ungültige GTIN. Mit Prüfziffer: {g}
 Importo non valido|Invalid amount|Importe no válido|Montant non valide|Ungültiger Betrag
 GTIN non valido|Invalid GTIN|GTIN no válido|GTIN non valide|Ungültige GTIN
 Servono solo cifre: 12 o 13 per EAN-13, 7 o 8 per EAN-8, 11 o 12 per UPC-A|Digits only: 12 or 13 for EAN-13, 7 or 8 for EAN-8, 11 or 12 for UPC-A|Solo cifras: 12 o 13 para EAN-13, 7 u 8 para EAN-8, 11 o 12 para UPC-A|Chiffres uniquement : 12 ou 13 pour EAN-13, 7 ou 8 pour EAN-8, 11 ou 12 pour UPC-A|Nur Ziffern: 12 oder 13 für EAN-13, 7 oder 8 für EAN-8, 11 oder 12 für UPC-A

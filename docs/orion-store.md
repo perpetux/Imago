@@ -12,7 +12,7 @@ I would like to submit the following apps to Orion Store.
   {
     "name": "Imago",
     "id": "imago",
-    "description": "QR codes, barcodes and NFC: read, create, write. GS1, boarding passes, Wi-Fi, contacts, SEPA; product sheets from Open Food Facts; NFC tag info and writing. Free and open source (GPL-3.0), no ads, works offline, collects no data.",
+    "description": "QR codes, barcodes and NFC: read, create, write. GS1, boarding passes, Wi-Fi, contacts, SEPA; product sheets from Open Food Facts; NFC tag info and writing. Free and open source (GPL-3.0), no ads, no account, works offline.",
     "icon": "https://raw.githubusercontent.com/perpetux/Imago/main/fastlane/metadata/android/en-US/images/icon.png",
     "repoUrl": "https://github.com/perpetux/Imago",
     "githubRepo": "perpetux/Imago",

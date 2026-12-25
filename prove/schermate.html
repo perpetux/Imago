@@ -13,7 +13,7 @@ var passi = {
     w.apriVoce(e.id);
   },
   serie: function (w) { w.scansiona(true); },
-  crea: function (w) { w.S.crea.modello = 'gs1'; w.S.crea.dati.gs1 = { gtin: '800123456789', lotto: 'L2412A', scadenza: '2027-03-31' }; w.cambiaScheda('crea'); },
+  crea: function (w) { w.S.crea.modello = 'gs1'; w.S.crea.dati.gs1 = { gtin: '8001234567897', lotto: 'L2412A', scadenza: '2027-03-31' }; w.cambiaScheda('crea'); },
   crealink: function (w) { w.S.crea.modello = 'link'; w.S.crea.dati.link = { url: 'https://example.org/menu' }; w.cambiaScheda('crea'); },
   wifi: function (w) { w.S.crea.modello = 'wifi'; w.S.crea.dati.wifi = { ssid: 'Rete A', password: 'password' }; w.cambiaScheda('crea'); },
   nfc: function (w) { w.cambiaScheda('nfc'); setTimeout(function () { w.Nativo.simulaTag(); }, 300); },

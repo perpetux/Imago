@@ -39,6 +39,15 @@ function esc(s, extra) {
 function vcEsc(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
 function icsData(v) { return v ? v.replace(/[-:]/g, '').slice(0, 13) + '00' : ''; }
 
+/** Importo scritto a mano: "12,5", "1.234,50", "1,234.50". NaN se non valido o ambiguo ("1.234": mille o uno e ventitré?). */
+function leggiImporto(s) {
+  s = String(s).replace(/[\s€]/g, '');
+  if (/^\d+([.,]\d{1,2})?$/.test(s)) return +s.replace(',', '.');
+  if (/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(s) || /^\d{1,3}(\.\d{3}){2,}$/.test(s)) return +s.replace(/\./g, '').replace(',', '.');
+  if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(s) || /^\d{1,3}(,\d{3}){2,}$/.test(s)) return +s.replace(/,/g, '');
+  return NaN;
+}
+
 /** Testo da codificare per un modello. Restituisce { testo, simboloPredefinito, gs1? } oppure { errore } */
 function testoModello(id, d) {
   switch (id) {
@@ -78,7 +87,7 @@ function testoModello(id, d) {
       if (!d.beneficiario || !d.iban) return { errore: 'vuoto' };
       var iban = d.iban.replace(/\s/g, '').toUpperCase();
       if (!controllaIban(iban)) return { errore: T('IBAN non valido') };
-      var imp = d.importo ? (+String(d.importo).replace(',', '.')) : 0;
+      var imp = d.importo ? leggiImporto(d.importo) : 0;
       if (d.importo && !(imp >= 0.01 && imp <= 999999999.99)) return { errore: T('Importo non valido') };
       var righe = ['BCD', '002', '1', 'SCT', (d.bic || '').toUpperCase(), d.beneficiario.slice(0, 70), iban, imp ? 'EUR' + imp.toFixed(2) : '', '', '', (d.causale || '').slice(0, 140)];
       while (righe[righe.length - 1] === '') righe.pop();
@@ -87,10 +96,12 @@ function testoModello(id, d) {
     case 'gs1': {
       var g = (d.gtin || '').replace(/\D/g, '');
       if (!g) return { errore: 'vuoto' };
-      // 13 cifre: di solito un EAN-13 completo; senza cifra di controllo valida è un GTIN-14 da completare
-      if ((g.length === 13 && !controllaGtin(g)) || g.length === 12 || g.length === 7) g = g + cifraControllo(g);
+      // solo GTIN completi (8, 12, 13 o 14 cifre): la cifra di controllo mancante si propone, non si aggiunge di nascosto
+      if (!/^(\d{8}|\d{12,14})$/.test(g) || !controllaGtin(g)) {
+        if (g.length === 7 || g.length === 12) return { errore: Tf('GTIN non valido. Con la cifra di controllo: {g}', { g: g + cifraControllo(g) }) };
+        return { errore: T('GTIN non valido') };
+      }
       g = g.padStart(14, '0');
-      if (g.length !== 14 || !controllaGtin(g)) return { errore: T('GTIN non valido') };
       var s = '(01)' + g;
       if (d.scadenza) s += '(17)' + d.scadenza.replace(/-/g, '').slice(2);
       if (d.lotto) s += '(10)' + d.lotto;
