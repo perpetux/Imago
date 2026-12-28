@@ -151,7 +151,7 @@ function cambiaScheda(s) {
 }
 
 function render() {
-  $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.scheda === S.scheda); });
+  $$('#nav button').forEach(function (b, i) { var on = b.dataset.scheda === S.scheda; b.classList.toggle('on', on); if (on) $('#nav').style.setProperty('--n', i); });
   // tasto Scansiona in basso, a portata di pollice (non dove coprirebbe i comandi: Crea e NFC)
   $('#fab').hidden = S.scheda !== 'scan' && S.scheda !== 'cerca';
   mostraNuovo(S.scheda === 'storia');
