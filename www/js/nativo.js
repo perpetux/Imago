@@ -73,6 +73,8 @@ var Nativo = (function () {
     suTag: function (f) { ascoltatoriTag.push(f); },
     suIndietro: function (f) { ascoltatoriIndietro.push(f); },
     esci: function () { return P ? P.esci() : Promise.resolve(); },
+    temaSistema: function () { return P ? P.temaSistema() : Promise.resolve({}); },
+    barre: function (scuro) { return P ? P.barre({ scuro: scuro }) : Promise.resolve(); },
     aggPuoInstallare: function () { return P ? P.aggPuoInstallare() : finto('aggPuoInstallare'); },
     aggPermesso: function () { return P ? P.aggPermesso() : finto('aggPermesso'); },
     aggScarica: function (url) { return P ? P.aggScarica({ url: url }) : finto('aggScarica'); },

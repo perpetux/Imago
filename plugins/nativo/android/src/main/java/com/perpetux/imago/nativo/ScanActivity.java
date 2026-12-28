@@ -66,8 +66,8 @@ import java.util.concurrent.Executors;
 /** Scanner a tutto schermo: CameraX + ML Kit. Restituisce i codici letti come JSON in "codici". */
 public class ScanActivity extends ComponentActivity {
 
-    static final int CARMINIO = 0xFFB8203A;
-    static final int CARTA = 0xFFF4EFE6;
+    static final int CARMINIO = 0xFFA3173A;
+    static final int CARTA = 0xFFF7F3EC;
     static final int INK = 0xFF1F1C18;
 
     private PreviewView anteprima;

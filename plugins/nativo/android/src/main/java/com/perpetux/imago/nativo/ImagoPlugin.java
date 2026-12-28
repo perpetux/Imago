@@ -86,6 +86,33 @@ public class ImagoPlugin extends Plugin {
         call.resolve();
     }
 
+    // ---------- tema ----------
+
+    /** Il telefono è in tema scuro? */
+    @PluginMethod
+    public void temaSistema(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("scuro", (getActivity().getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        call.resolve(o);
+    }
+
+    /** Icone chiare o scure nelle barre di stato e di navigazione, e fondo dietro la pagina. */
+    @PluginMethod
+    public void barre(PluginCall call) {
+        boolean scuro = call.getBoolean("scuro", false);
+        getActivity().runOnUiThread(() -> {
+            android.view.Window w = getActivity().getWindow();
+            androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+            c.setAppearanceLightStatusBars(!scuro);
+            c.setAppearanceLightNavigationBars(!scuro);
+            int fondo = scuro ? 0xFF181512 : 0xFFF7F3EC;
+            w.getDecorView().setBackgroundColor(fondo);
+            getBridge().getWebView().setBackgroundColor(fondo);
+            call.resolve();
+        });
+    }
+
     // ---------- aggiornamento della versione GitHub (Aggiornamento.java) ----------
     @PluginMethod
     public void aggPuoInstallare(PluginCall call) {

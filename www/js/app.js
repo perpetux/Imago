@@ -175,7 +175,7 @@ function mostraNuovo(si) {
 // ---------- Scansiona ----------
 function vistaScan() {
   var recenti = S.storia.filter(function (e) { return e.origine === 'letto'; }).slice(0, 5);
-  return '<div class="testa"><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="' + T('Impostazioni') + '">' + I('impost') + '</button></div>' +
+  return '<div class="testa"><i class="logo"></i><h1>Imago</h1><button class="tb" data-a="impostazioni" aria-label="' + T('Impostazioni') + '">' + I('impost') + '</button></div>' +
     '<div class="doppio"><button class="btn" data-a="serie">' + I('serie') + T('Scansione continua') + '</button><button class="btn" data-a="immagine">' + I('foto') + T('Da immagine') + '</button></div>' +
     (recenti.length ? '<div class="etichetta">' + T('Recenti') + '<span class="sp"></span><button data-a="tutti">' + T('Tutti') + '</button></div><div class="righe">' + recenti.map(rigaStoria).join('') + '</div>' : '');
 }
@@ -478,7 +478,7 @@ function vistaCrea() {
   var ec = /qrcode/.test(sim) && sim !== 'microqrcode' && sim !== 'rectangularmicroqrcode' ? '<div class="etichetta">' + T('Livello correzione errori') + '</div><div class="chips piccole">' + [['L', T('Basso ~7%')], ['M', T('Medio ~15%')], ['Q', T('Quartile ~25%')], ['H', T('Alto ~30%')]].map(function (x) {
     return '<button class="chip' + (st.ec === x[0] ? ' on' : '') + '" data-ec="' + x[0] + '">' + x[1] + '</button>';
   }).join('') + '</div>' : '';
-  return '<div class="testa"><h1>' + T('Crea') + '</h1></div>' +
+  return '<div class="testa"><i class="logo"></i><h1>' + T('Crea') + '</h1></div>' +
     '<div class="chips">' + MODELLI.map(function (x) { return '<button class="chip' + (x.id === m.id ? ' on' : '') + '" data-modello="' + x.id + '">' + h(x.nome) + '</button>'; }).join('') + '</div>' +
     '<div class="anteprima" id="anteprima"><canvas id="tela"></canvas><span class="ok neutro" id="verifica">—</span></div>' +
     '<div class="azioni"><button class="btn acc" style="flex:1" data-a="salva-codice">' + I('salva') + T('Salva') + '</button>' +
@@ -588,7 +588,7 @@ $('#vista').addEventListener('input', function (e) {
 var nfcAscolto = false;
 function vistaNfc() {
   var n = S.nfc, st = n.stato;
-  var testa = '<div class="testa"><h1>NFC</h1>' + (n.tag ? '<button class="tb" data-a="nfc-nuovo" aria-label="' + T('Leggi un altro tag') + '">' + I('nfc') + '</button>' : '') + '</div>';
+  var testa = '<div class="testa"><i class="logo"></i><h1>NFC</h1>' + (n.tag ? '<button class="tb" data-a="nfc-nuovo" aria-label="' + T('Leggi un altro tag') + '">' + I('nfc') + '</button>' : '') + '</div>';
   if (!st) return testa + '<div class="vuoto">…</div>';
   if (!st.presente) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>' + T('Questo telefono non ha l\'NFC') + '</b></div>';
   if (!st.attivo) return testa + '<div class="attesa"><div class="cerchi" style="color:var(--ink3)">' + I('nfc') + '</div><b>' + T('NFC disattivato') + '</b><button class="btn acc" data-a="nfc-attiva">' + T('Attiva NFC') + '</button></div>';
@@ -779,7 +779,7 @@ function vistaStoria() {
     if (f === 'preferiti' && !e.preferito) return false;
     return !q || (e.testo || '').toLowerCase().indexOf(q) >= 0 || (e.formato || '').toLowerCase().indexOf(q) >= 0;
   });
-  return '<div class="testa"><h1>' + T('Cronologia') + '</h1><button class="tb" data-a="menu-storia" aria-label="' + T('Altro') + '">' + I('altro') + '</button></div>' +
+  return '<div class="testa"><i class="logo"></i><h1>' + T('Cronologia') + '</h1><button class="tb" data-a="menu-storia" aria-label="' + T('Altro') + '">' + I('altro') + '</button></div>' +
     '<label class="cerca">' + I('cerca') + '<input id="cerca" type="search" placeholder="' + T('Cerca') + '" value="' + h(S.cerca) + '" autocomplete="off"></label>' +
     '<div class="chips piccole" style="margin-bottom:12px">' + [['tutti', T('Tutti')], ['letti', T('Letti')], ['creati', T('Creati')], ['preferiti', T('Preferiti')]].map(function (x) {
       return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-filtro="' + x[0] + '">' + x[1] + '</button>';
@@ -991,6 +991,7 @@ function impostazioni() {
     '<div class="etichetta">' + T('Lingua') + '</div><div class="chips piccole">' + LINGUE.map(function (l) {
       return '<button class="chip' + (l[0] === LINGUA ? ' on' : '') + '" data-lingua="' + l[0] + '">' + l[1] + '</button>';
     }).join('') + '</div>' +
+    Tema.riga() +
     '<div class="si"><span>' + T('Apri la fotocamera all\'avvio') + '</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.scannerAvvio !== false && !!S.imp.scannerAvvio) + '" data-imp="scannerAvvio" aria-label="' + T('Apri la fotocamera all\'avvio') + '"></button></div>' +
     '<div class="si"><span>' + T('Suono alla lettura') + '</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.suono !== false && !!S.imp.suono) + '" data-imp="suono" aria-label="' + T('Suono alla lettura') + '"></button></div>' +
     '<div class="si"><span>' + T('Vibrazione alla lettura') + '</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.vibra !== false) + '" data-imp="vibra" aria-label="' + T('Vibrazione alla lettura') + '"></button></div>' +
@@ -1011,6 +1012,8 @@ function impostazioni() {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');
         if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); i.setAttribute('aria-checked', S.imp[i.dataset.imp]); }
+        var te = ev.target.closest('[data-tema-scelta]');
+        if (te) { Tema.tocca(te.dataset.temaScelta); return; }
         var bl = ev.target.closest('[data-lingua]');
         if (bl && bl.dataset.lingua !== LINGUA) { cambiaLingua(bl.dataset.lingua); return; }
         var bp = ev.target.closest('[data-paese]');
@@ -1049,6 +1052,7 @@ function impostazioni() {
 }
 
 // ---------- avvio ----------
+Tema.avvia();
 render();
 Archivio.caricaStoria().then(function (l) {
   // le voci aggiunte prima che la cronologia fosse pronta restano in testa

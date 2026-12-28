@@ -15,7 +15,7 @@ function dataIt(iso) {
 
 // ---------- vista ----------
 function vistaCerca() {
-  return '<div class="testa"><h1>' + T('Cerca') + '</h1></div>' +
+  return '<div class="testa"><i class="logo"></i><h1>' + T('Cerca') + '</h1></div>' +
     '<form class="cerca" id="f-cerca">' + I('cerca') + '<input id="q-cerca" type="search" enterkeyhint="search" autocomplete="off" placeholder="' + T('Nome, codice a barre o AIC') + '" value="' + h(C.q) + '">' +
     (C.q ? '<button type="button" class="tb" style="width:36px;height:36px" data-a="cerca-pulisci" aria-label="' + T('Cancella') + '">' + I('chiudi') + '</button>' : '') + '</form>' +
     '<div class="chips piccole" style="margin-bottom:6px">' + CATEGORIE.map(function (c) {

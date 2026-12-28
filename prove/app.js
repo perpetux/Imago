@@ -148,6 +148,15 @@ module.exports = async function (browser) {
     const f = await p.evaluate(() => [$('#foglio').classList.contains('on'), pile.length, !!S.nfc.tag]);
     return si === 1 && !f[0] && f[1] === 0 && f[2] || [si, f];
   });
+  await prova('tema: interruttore, Auto e riavvio', async (p, apri) => {
+    await apri(); await p.evaluate(() => { localStorage.setItem('imago.tema', 'chiaro'); }); await apri();
+    const t = () => p.evaluate(() => document.documentElement.dataset.tema), a = await t();
+    await p.evaluate(() => impostazioni()); await pausa(400);
+    await p.click('[data-tema-scelta="notte"]'); const b = await t(), f = await p.evaluate(() => $('#foglio').classList.contains('on'));
+    await apri(); const c = await t();
+    await p.evaluate(() => impostazioni()); await pausa(400); await p.click('[data-tema-scelta="auto"]');
+    return a === 'chiaro' && b === 'scuro' && f && c === 'scuro' && await t() === 'chiaro' && await p.evaluate(() => localStorage.getItem('imago.tema')) === 'auto' || [a, b, f, c, await t()];
+  });
   // aggiornamento: GitHub e installatore finti; la build installata è la 1.1.0 (27)
   const agg = async (p, apri, rel) => {
     await p.addInitScript(() => { window.AggProva = true; });

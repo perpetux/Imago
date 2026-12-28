@@ -174,6 +174,9 @@ Codice sorgente · GPL-3.0|Source code · GPL-3.0|Código fuente · GPL-3.0|Code
 Sostieni Imago su Ko-fi|Support Imago on Ko-fi|Apoya Imago en Ko-fi|Soutenir Imago sur Ko-fi|Imago auf Ko-fi unterstützen
 Nuova versione|New version|Nueva versión|Nouvelle version|Neue Version
 Aggiorna ora|Update now|Actualizar ahora|Mettre à jour|Jetzt aktualisieren
+Tema|Theme|Tema|Thème|Design
+Tema scuro|Dark theme|Tema oscuro|Thème sombre|Dunkles Design
+Auto|Auto|Auto|Auto|Auto
 Aggiornamenti|Updates|Actualizaciones|Mises à jour|Updates
 Nessun aggiornamento|No updates|Sin actualizaciones|Aucune mise à jour|Keine Updates
 Consenti l'installazione di app|Allow installing apps|Permite instalar apps|Autorisez l'installation d'applis|App-Installation erlauben
