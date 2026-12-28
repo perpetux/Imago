@@ -42,10 +42,13 @@ phone; history and settings are stored on the phone and, if Android backup is on
 - **Online look-ups** send the code or the words you search to the public services listed above (Open Food Facts and its
   sister sites, Open Library, MusicBrainz and Cover Art Archive, UPCitemdb, AIFA, CIMA for Spain, FlightView). Automatic
   product look-ups can be turned off in Settings → "Look up products online".
+- **Updates**: when it opens, the app asks GitHub whether a newer release exists; nothing about you is sent beyond the
+  request itself. The APK is downloaded only when you tap "Update now".
 - **Also downloaded**: medicine lists from this repository's releases, airline logos from pics.avs.io, product pictures
   from the service that found them.
 
-Permissions: camera (scanning), NFC (tags), vibration, internet (optional look-ups).
+Permissions: camera (scanning), NFC (tags), vibration, internet (optional look-ups, updates), installing apps (its own
+updates from GitHub).
 
 ## Support the project
 

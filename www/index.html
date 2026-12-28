@@ -25,6 +25,7 @@
 <div id="velo"></div>
 <section id="foglio" role="dialog" aria-hidden="true"></section>
 <div id="avviso-breve" role="status"></div>
+<div id="agg-barra" role="status"><span></span><button data-agg="ora"></button><button data-agg="chiudi"><svg class="ic"><use href="#i-chiudi"/></svg></button></div>
 <div id="annuncio" class="nascosto" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goccia" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></svg>
 <input type="file" id="file-immagine" accept="image/*" hidden>
@@ -74,7 +75,7 @@
   <symbol id="i-scrivi" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
   <symbol id="i-aggiorna" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
   <symbol id="i-aereo" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
-  <symbol id="i-impost" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-impost" viewBox="0 0 24 24"><path d="M10.32 5.00L10.57 2.41L13.43 2.41L13.68 5.00L15.76 5.86L17.77 4.20L19.80 6.23L18.14 8.24L19.00 10.32L21.59 10.57L21.59 13.43L19.00 13.68L18.14 15.76L19.80 17.77L17.77 19.80L15.76 18.14L13.68 19.00L13.43 21.59L10.57 21.59L10.32 19.00L8.24 18.14L6.23 19.80L4.20 17.77L5.86 15.76L5.00 13.68L2.41 13.43L2.41 10.57L5.00 10.32L5.86 8.24L4.20 6.23L6.23 4.20L8.24 5.86Z"/><circle cx="12" cy="12" r="2.9"/></symbol>
 </svg>
 
 <script src="js/lingua.js"></script>
@@ -93,5 +94,6 @@
 <script src="js/movimento.js"></script>
 <script src="js/app.js"></script>
 <script src="js/cerca.js"></script>
+<script src="js/aggiorna.js"></script>
 </body>
 </html>

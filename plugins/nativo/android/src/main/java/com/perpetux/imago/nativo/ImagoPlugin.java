@@ -86,6 +86,32 @@ public class ImagoPlugin extends Plugin {
         call.resolve();
     }
 
+    // ---------- aggiornamento della versione GitHub (Aggiornamento.java) ----------
+    @PluginMethod
+    public void aggPuoInstallare(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("value", Aggiornamento.puoInstallare(getContext()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void aggPermesso(PluginCall call) {
+        try { Aggiornamento.apriPermesso(getContext()); call.resolve(); } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void aggScarica(PluginCall call) {
+        String url = call.getString("url");
+        new Thread(() -> {
+            try {
+                Aggiornamento.scaricaEInstalla(getContext(), url, p -> { JSObject o = new JSObject(); o.put("pct", p); notifyListeners("aggiornamento", o); });
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "scaricamento non riuscito");
+            }
+        }).start();
+    }
+
     // ---------- stato del volo (FlightView) ----------
     // Pagina pubblica del volo aperta in una WebView invisibile sul telefono; si restituisce
     // il testo e lo legge voli.js. Solo indirizzi flightview.com/flight-tracker/.

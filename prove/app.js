@@ -148,5 +148,34 @@ module.exports = async function (browser) {
     const f = await p.evaluate(() => [$('#foglio').classList.contains('on'), pile.length, !!S.nfc.tag]);
     return si === 1 && !f[0] && f[1] === 0 && f[2] || [si, f];
   });
+  // aggiornamento: GitHub e installatore finti; la build installata è la 1.1.0 (27)
+  const agg = async (p, apri, rel) => {
+    await p.addInitScript(() => { window.AggProva = true; });
+    let n = 0;
+    await p.route(/api\.github\.com\/repos\/perpetux\/Imago\/releases\/latest/, (r) => { n++; return rel ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rel) }) : r.abort(); });
+    await apri(); await p.evaluate(() => { VERSIONE = '1.1.0'; BUILD = '27'; }); await pausa(2000);
+    return () => n;
+  };
+  const rilascio = (v, b, x) => Object.assign({ prerelease: false, assets: [{ name: 'imago-' + v + '-' + b + '.apk', size: 3e7, browser_download_url: 'https://github.com/perpetux/Imago/releases/download/v' + v + '/imago-' + v + '-' + b + '.apk' }] }, x);
+  const barra = (p) => p.$eval('#agg-barra', (b) => b.classList.contains('on') ? b.innerText : '');
+  await prova('aggiornamento: barra, permesso, scaricamento, a ogni apertura', async (p, apri) => {
+    const n = await agg(p, apri, rilascio('1.2.0', 30)), t = await barra(p);
+    await p.evaluate(() => { window.fatti = []; Nativo.aggPuoInstallare = () => Promise.resolve({ value: fatti.length > 0 }); Nativo.aggPermesso = () => { fatti.push('permesso'); return Promise.resolve(); }; Nativo.aggScarica = (u) => { fatti.push(u); return new Promise((ok) => setTimeout(ok, 500)); }; });
+    await p.click('[data-agg="ora"]'); await pausa(100); await p.click('[data-agg="ora"]'); await pausa(100);
+    const durante = await barra(p); await pausa(700); const spunta = await p.$$eval('#agg-barra .spu', (l) => l.length); await pausa(1600);
+    const f = await p.evaluate(() => fatti.join(' ')), dopo = await barra(p);
+    await p.click('[data-agg="chiudi"]'); const chiusa = await barra(p);
+    await apri(); await pausa(2000);
+    return /Nuova versione 1\.2\.0/.test(t) && /0%/.test(durante) && /^permesso https:.*imago-1\.2\.0-30\.apk$/.test(f) && spunta === 1 && /Aggiorna ora/.test(dopo) && !chiusa && n() === 2 && !!await barra(p) || [t, durante, f, dopo, chiusa, n()];
+  });
+  await prova('aggiornamento: stessa versione, build più nuova', async (p, apri) => { await agg(p, apri, rilascio('1.1.0', 30)); return !!await barra(p); });
+  await prova('aggiornamento: mai un ribasso', async (p, apri) => { await agg(p, apri, rilascio('1.0.1', 40)); return !await barra(p); });
+  await prova('aggiornamento: pre-release ignorata', async (p, apri) => { await agg(p, apri, rilascio('1.2.0', 40, { prerelease: true })); return !await barra(p); });
+  await prova('aggiornamento: senza rete nessun avviso', async (p, apri) => { await agg(p, apri, null); return !await barra(p) && !await p.$eval('#avviso-breve', (a) => a.classList.contains('on')); });
+  await prova('aggiornamento: Cerca nelle Impostazioni', async (p, apri) => {
+    await agg(p, apri, rilascio('1.1.0', 27)); await p.evaluate(() => impostazioni()); await pausa(400);
+    await p.click('[data-imp-azione="versione"]'); await pausa(400);
+    return /Nessun aggiornamento/.test(await p.innerText('#avviso-breve'));
+  });
   return { ok, errori };
 };

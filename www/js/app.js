@@ -1004,6 +1004,7 @@ function impostazioni() {
     }).join('') + '</div>' +
     '<div class="si"><span><small class="sotto" id="farmaci-stato">' + h(statoFarmaci()) + '</small></span><button class="btn" data-imp-azione="farmaci"' + (Farmaci.info().tipo === 'online' ? ' hidden' : '') + '>' + T('Aggiorna') + '</button></div>' +
     '<div class="si" style="color:var(--ink2)"><span>' + T('Versione') + '</span><span>' + h(VERSIONE + (BUILD ? ' (' + BUILD + ')' : '')) + '</span></div>' +
+    (Aggiorna.attivo() ? '<div class="si"><span>' + T('Aggiornamenti') + '</span><button class="btn" data-imp-azione="versione">' + I('aggiorna') + T('Cerca') + '</button></div>' : '') +
     '<div class="menu-v"><button data-url="https://github.com/perpetux/Imago">' + I('link') + T('Codice sorgente · GPL-3.0') + '</button>' +
     '<button data-url="' + KOFI + '">' + I('cuore') + T('Sostieni Imago su Ko-fi') + '</button></div>' +
     '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">' + T('QR Code è un marchio registrato di DENSO WAVE INCORPORATED.') + '</p>', function (f) {
@@ -1032,6 +1033,8 @@ function impostazioni() {
             var st = document.getElementById('farmaci-stato'); if (st) st.textContent = statoFarmaci();
           });
         }
+        var bv = ev.target.closest('[data-imp-azione="versione"]');
+        if (bv && !bv.disabled) Aggiorna.cerca(bv);
         if (ev.target.closest('[data-imp-azione="sblocca"]')) { S.imp.ignora = []; salva('imago.imp', S.imp); ev.target.closest('.si').remove(); avviso(T('Nessun codice ignorato')); }
         var al = ev.target.closest('[data-allergene]');
         if (al) {
