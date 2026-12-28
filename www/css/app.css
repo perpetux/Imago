@@ -268,3 +268,52 @@ details.add[open] > summary span::after { content: " ‹"; }
 .vl-riga s { color: var(--ink3); }
 .vl-live small { color: var(--ink3); font-size: 12px; font-weight: 600; }
 .vl-link { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- piccoli movimenti (js/movimento.js) ---------- */
+:root { --esce: cubic-bezier(.2,.8,.2,1); --molla: cubic-bezier(.3,1.5,.5,1); }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.spu path { stroke-dasharray: 1; stroke-dashoffset: 0; animation: disegna .24s ease-out backwards; }
+@keyframes disegna { from { stroke-dashoffset: 1; } }
+.cope { transform-box: view-box; transform-origin: 4px 7px; transition: transform .2s var(--esce); }
+button:active > .ces .cope { transform: translateY(-1px) rotate(-24deg); }
+.interr::after { transition: transform .24s var(--esce), width .16s; }
+.interr:active::after { width: 26px; }
+.interr.on:active::after { transform: translateX(16px); }
+.scintille { position: fixed; z-index: 40; pointer-events: none; }
+.scintille i { position: absolute; width: 4.5px; height: 4.5px; margin: -2.25px; border-radius: 50%; background: var(--acc); }
+.scintille i.mini { width: 3px; height: 3px; margin: -1.5px; background: #e0a83a; }
+.lettura { width: 30px; height: 22px; display: inline-flex; gap: 2px; position: relative; flex: none; color: var(--ink); }
+.btn .lettura { color: inherit; }
+.lettura i { flex: 1; background: currentColor; border-radius: 1px; } .lettura i:nth-child(2), .lettura i:nth-child(5) { flex: 2; } .lettura i:nth-child(4) { flex: 3; }
+.lettura::after { content: ""; position: absolute; left: -4px; right: -4px; top: 0; height: 3px; border-radius: 2px; background: var(--acc); animation: legge .9s ease-in-out infinite alternate; }
+.btn.acc .lettura::after { background: var(--ink); }
+@keyframes legge { to { transform: translateY(19px); } }
+.cerchi.fatto::before { animation: none; opacity: 1; inset: 8px; background: var(--acc); border: 0; transform: none; animation: riempi .24s var(--esce); }
+.cerchi.fatto::after { display: none; }
+.cerchi.fatto .ic { position: relative; color: #fff; stroke-width: 2.8; } .cerchi.fatto .spu path { animation-delay: .12s; }
+@keyframes riempi { from { transform: scale(.4); } }
+.tag .onde.arriva { animation: riempi .34s var(--esce); }
+
+/* gocce: le forme si staccano in un colore solo, i tasti compaiono a distacco avvenuto */
+.gruppo { position: relative; flex: none; } .gruppo[hidden] { display: none; }
+.goc { position: absolute; inset: -14px; filter: url(#goccia); pointer-events: none; }
+.goc i { position: absolute; background: var(--fondo); transition: transform .34s var(--esce), clip-path .34s var(--esce); }
+.gruppo .base, .gruppo .ap { position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; color: #fff; }
+.gruppo .base { inset: 0; transition: opacity .16s .16s, visibility 0s; }
+.gruppo .ap { opacity: 0; visibility: hidden; transform: scale(.7); transition: transform .1s, opacity .08s, visibility 0s .1s; }
+.gruppo.si .ap { opacity: 1; visibility: visible; transform: none; transition: transform .24s var(--molla) .13s, opacity .12s .13s, visibility 0s .13s; }
+.nuovo { --fondo: var(--acc); position: absolute; right: 16px; bottom: calc(68px + var(--bot) + 16px); z-index: 5; width: 222px; height: 60px; pointer-events: none; }
+.nuovo .goc i { top: 14px; height: 60px; border-radius: 20px; }
+.nuovo .goc i:first-child { left: 14px; width: 222px; clip-path: inset(0 0 0 88px round 20px); }
+.nuovo .goc i:last-child { right: 14px; width: 60px; }
+.nuovo.si .goc i:first-child { clip-path: inset(0 72px 0 0 round 20px); }
+.nuovo .base { left: 88px; font-size: 16px; pointer-events: auto; } .nuovo.si .base { opacity: 0; visibility: hidden; transition: opacity .08s, visibility 0s .08s; }
+.nuovo .ap { top: 0; height: 60px; pointer-events: auto; } .nuovo .largo { left: 0; width: 150px; } .nuovo .tondo { right: 0; width: 60px; } .nuovo .ic { width: 24px; height: 24px; }
+.tre { --fondo: var(--ink); width: 46px; height: 46px; z-index: 3; }
+.tre .goc { inset: -176px -14px -14px; } .tre .goc i { left: 14px; bottom: 14px; width: 46px; height: 46px; border-radius: 50%; }
+.tre.si .goc i:nth-child(1) { transform: translateY(-162px); } .tre.si .goc i:nth-child(2) { transform: translateY(-108px); } .tre.si .goc i:nth-child(3) { transform: translateY(-54px); }
+.tre .base { color: var(--carta); } .tre .ap { left: 0; bottom: calc(var(--k) * 54px); width: 46px; height: 46px; border-radius: 50%; color: var(--carta); font-size: 12.5px; }
+@media (prefers-reduced-motion: reduce) {
+  .spu path, .lettura::after, .cerchi.fatto::before, .tag .onde.arriva { animation: none; }
+  .cope, .interr::after, .goc i, .gruppo .base, .gruppo .ap, .gruppo.si .ap { transition: none; }
+}

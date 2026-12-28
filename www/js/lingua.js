@@ -21,6 +21,7 @@ ieri|yesterday|ayer|hier|gestern
 Annulla|Cancel|Cancelar|Annuler|Abbrechen
 Impostazioni|Settings|Ajustes|Réglages|Einstellungen
 Scansiona|Scan|Escanear|Scanner|Scannen
+Nuovo|New|Nuevo|Nouveau|Neu
 Scansione continua|Continuous scan|Escaneo continuo|Scan continu|Serienscan
 Da immagine|From image|Desde imagen|Depuis une image|Aus Bild
 Recenti|Recent|Recientes|Récents|Zuletzt

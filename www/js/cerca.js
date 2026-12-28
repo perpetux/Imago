@@ -35,7 +35,7 @@ function htmlRisultati() {
     var nome = { farmaci: T('Farmaci'), alimenti: T('Alimenti'), cosmetici: T('Cosmetici'), animali: T('Animali'), libri: T('Libri') }[k];
     var n = r.stato === 'ok' ? ' · ' + r.l.length + (r.altri ? '+' : '') : '';
     h1 += '<div class="etichetta">' + nome + n + '</div>';
-    if (r.stato === 'carica') { h1 += '<div class="righe"><div class="riga"><div class="carica"></div><span class="t"><small>' + h(r.fonte || '') + '</small></span></div></div>'; return; }
+    if (r.stato === 'carica') { h1 += '<div class="righe"><div class="riga">' + LETTURA + '<span class="t"><small>' + h(r.fonte || '') + '</small></span></div></div>'; return; }
     if (r.stato === 'manca') { h1 += bloccoScaricaFarmaci(); return; }
     if (r.stato === 'errore') { h1 += '<div class="avviso">' + I('avviso') + '<span>' + h(r.msg) + '</span></div>'; return; }
     if (!r.l.length) { h1 += '<div class="vuoto" style="padding:10px 0">' + T('Nessun risultato') + '</div>'; return; }
@@ -130,7 +130,7 @@ function bloccoScaricaFarmaci() {
     '<button class="btn acc" style="margin-left:auto" data-a="farmaci-scarica">' + I('salva') + T('Scarica') + '</button></div>';
 }
 function scaricaFarmaci(bottone) {
-  if (bottone) { bottone.disabled = true; bottone.innerHTML = '<span class="carica" style="width:18px;height:18px;border-width:2px"></span>'; }
+  if (bottone) { bottone.disabled = true; bottone.innerHTML = LETTURA; }
   return Farmaci.aggiorna(true).then(function () {
     avviso(T('Elenco dei farmaci scaricato'));
     if (C.q.trim()) eseguiRicerca(); else aggiornaRisultati();
@@ -178,7 +178,7 @@ function apriConfezioni(id, nome) {
 }
 function apriProdottoCodice(codice, titolo) {
   apriPagina(testaPagina(titolo || T('Prodotto'), '<button class="tb" data-a="prodotto-salva" aria-label="' + T('Preferito') + '">' + I('stella') + '</button>') +
-    '<div id="esito-ricerca"><div class="scheda-prodotto"><div class="carica"></div><div><small>' + T('Ricerca in corso…') + '</small></div></div></div>', function (p) { p._codice = codice; p._ris = null; });
+    '<div id="esito-ricerca"><div class="scheda-prodotto">' + LETTURA + '<div><small>' + T('Ricerca in corso…') + '</small></div></div></div>', function (p) { p._codice = codice; p._ris = null; });
   cercaCodice(codice).then(function (r) {
     var p = $('#pagina');
     if (p._codice !== codice) return;
@@ -226,7 +226,7 @@ document.addEventListener('click', function (ev) {
   if (t.closest('[data-a="farmaci-scarica"]')) { scaricaFarmaci(t.closest('[data-a="farmaci-scarica"]')); return; }
   var sp = t.closest('[data-scarica-paese]');
   if (sp) {
-    sp.disabled = true; sp.innerHTML = '<span class="carica" style="width:18px;height:18px;border-width:2px"></span>';
+    sp.disabled = true; sp.innerHTML = LETTURA;
     Farmaci.aggiorna(true, sp.dataset.scaricaPaese).then(function () { var v = $('#pagina')._voce; if (v) apriVoce(v.id); }, function () { avviso(T('Nessuna connessione a Internet')); sp.disabled = false; sp.innerHTML = I('salva') + T('Scarica'); });
     return;
   }
@@ -237,7 +237,7 @@ document.addEventListener('click', function (ev) {
   var c32 = t.closest('[data-code32]');
   if (c32) { creaCode32(c32.dataset.code32); return; }
   var cp = t.closest('[data-copia]');
-  if (cp) { Nativo.copia(cp.dataset.copia).then(function () { avviso(T('Copiato negli appunti')); }); return; }
+  if (cp) { Nativo.copia(cp.dataset.copia).then(function () { copiato(cp); }); return; }
   if (t.closest('[data-a="prodotto-salva"]')) {
     var p = $('#pagina');
     if (!p._ris) return;

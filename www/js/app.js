@@ -125,11 +125,11 @@ function chiudiFoglioOra() {
 function chiudiFoglio() { if (pile[pile.length - 1] === 'foglio') history.back(); }
 $('#velo').addEventListener('click', chiudiFoglio);
 
-function conferma(titolo, testo, nomeOk, pericolo) {
+function conferma(titolo, testo, nomeOk, pericolo, icona) {
   return new Promise(function (ok) {
     var deciso = false;
     apriFoglio('<h3>' + h(titolo) + '</h3>' + (testo ? '<p style="color:var(--ink2);font-weight:600;margin-bottom:16px">' + h(testo) + '</p>' : '') +
-      '<div class="griglia"><button class="btn" data-no>' + T('Annulla') + '</button><button class="btn ' + (pericolo ? 'bordo' : 'pri') + '" data-si>' + h(nomeOk) + '</button></div>',
+      '<div class="griglia"><button class="btn" data-no>' + T('Annulla') + '</button><button class="btn ' + (pericolo ? 'bordo' : 'pri') + '" data-si>' + (icona || '') + h(nomeOk) + '</button></div>',
       function (f) {
         $('[data-no]', f).onclick = function () { deciso = true; chiudiFoglio(); ok(false); };
         $('[data-si]', f).onclick = function () { deciso = true; chiudiFoglio(); setTimeout(function () { ok(true); }, 280); };
@@ -153,13 +153,23 @@ function cambiaScheda(s) {
 function render() {
   $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.scheda === S.scheda); });
   // tasto Scansiona in basso, a portata di pollice (non dove coprirebbe i comandi: Crea e NFC)
-  $('#fab').hidden = S.scheda === 'crea' || S.scheda === 'nfc';
+  $('#fab').hidden = S.scheda !== 'scan' && S.scheda !== 'cerca';
+  mostraNuovo(S.scheda === 'storia');
   var v = $('#vista');
   if (S.scheda === 'scan') v.innerHTML = vistaScan();
   else if (S.scheda === 'crea') { v.innerHTML = vistaCrea(); dopoCrea(); }
   else if (S.scheda === 'cerca') v.innerHTML = vistaCerca();
   else if (S.scheda === 'nfc') { v.innerHTML = vistaNfc(); dopoNfc(); }
   else v.innerHTML = vistaStoria();
+}
+
+// Cronologia: il tasto Nuovo si divide in Scansiona e Crea
+function mostraNuovo(si) {
+  var n = $('#nuovo');
+  if (!n.innerHTML) n.innerHTML = gocce(2) + '<button class="ap largo" data-a="scansiona">' + I('scan') + T('Scansiona') + '</button><button class="ap tondo" data-a="nuovo-crea" aria-label="' + T('Crea') + '">' + I('crea') + '</button>' +
+    '<button class="base" data-a="nuovo" aria-expanded="false">' + I('piu') + T('Nuovo') + '</button>';
+  if (n.hidden === !si) return;
+  n.hidden = !si; apriGocce(n, false);
 }
 
 // ---------- Scansiona ----------
@@ -266,7 +276,7 @@ function apriVoce(idv) {
     return '<button class="btn ' + (i === 0 ? 'acc' : '') + '" data-azione="' + i + '">' + h(a.nome) + '</button>';
   }).join('');
   apriPagina('<div class="testa"><button class="tb indietro" data-a="indietro" aria-label="' + T('Indietro') + '">' + I('indietro') + '</button><h2></h2>' +
-    '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-label="' + T('Preferito') + '">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
+    '<button class="tb' + (e.preferito ? ' on' : '') + '" data-a="preferito" aria-pressed="' + !!e.preferito + '" aria-label="' + T('Preferito') + '">' + I(e.preferito ? 'stella-piena' : 'stella') + '</button>' +
     '<button class="tb" data-a="menu-voce" aria-label="' + T('Altro') + '">' + I('altro') + '</button></div>' +
     '<div class="tipo"><div class="q">' + I(ICONA_TIPO[r.tipo] || 'testo') + '</div><div><b>' + h(r.titolo) + '</b><small>' + h(e.formato + ' · ' + quando(e.ora)) + '</small></div></div>' +
     avvisi + (r.volo ? Voli.html(r.volo) : '') + (prod || aic ? '<div id="esito-ricerca"></div>' : '') + campi +
@@ -332,11 +342,11 @@ function statoVolo(p, e, bp, zitto) {
   });
 }
 
-function eseguiAzione(a) {
+function eseguiAzione(a, b) {
   var d = a.dati;
   switch (a.id) {
     case 'apri': Nativo.apri(d).catch(function (e) { avviso(T(e.message)); }); break;
-    case 'copia': Nativo.copia(d).then(function () { avviso(T('Copiato negli appunti')); }); break;
+    case 'copia': Nativo.copia(d).then(function () { copiato(b); }); break;
     case 'wifi': Nativo.wifi(d).catch(function (e) { avviso(T(e.message)); }); break;
     case 'contatto': Nativo.contatto(d).catch(function (e) { avviso(T(e.message)); }); break;
     case 'evento': Nativo.evento(d).catch(function (e) { avviso(T(e.message)); }); break;
@@ -353,7 +363,7 @@ function intestazione(titolo, icona) {
   if (tq) tq.innerHTML = I(icona);
 }
 function cercaProdotto(codice, e) {
-  mostraEsito('<div class="scheda-prodotto"><div class="carica"></div><div><small>' + T('Ricerca in corso…') + '</small></div></div>');
+  mostraEsito('<div class="scheda-prodotto">' + LETTURA + '<div><small>' + T('Ricerca in corso…') + '</small></div></div>');
   cercaCodice(codice).then(function (r) {
     // il risultato si salva nella sua voce anche se intanto si è aperta un'altra pagina
     if (e && r && r.tipo === 'off') { e.off = r.x; salvaStoria(); }
@@ -374,7 +384,7 @@ function menuVoce(e) {
     '<button data-m="testo">' + I('condividi') + T('Condividi il testo') + '</button>' +
     '<button data-m="crea">' + I('crea') + T('Crea un codice uguale') + '</button>' +
     (e.origine === 'letto' ? '<button data-m="ignora">' + I('chiudi') + (S.imp.ignora.indexOf(e.testo) >= 0 ? T('Non ignorare più questo codice') : T('Ignora questo codice nelle scansioni')) + '</button>' : '') +
-    '<button data-m="elimina" class="pericolo">' + I('cestino') + T('Rimuovi scansione') + '</button></div>', function (f) {
+    '<button data-m="elimina" class="pericolo">' + CESTINO + T('Rimuovi scansione') + '</button></div>', function (f) {
       f.onclick = function (ev) {
         var b = ev.target.closest('[data-m]');
         if (!b) return;
@@ -451,7 +461,7 @@ function vistaCrea() {
   var m = modello(), d = S.crea.dati[m.id] || {}, sim = simboloAttivo(), st = S.crea.stile;
   var campi = m.campi.map(function (c) {
     var v = d[c.k] == null ? '' : d[c.k];
-    if (c.tipo === 'si') return '<div class="si"><span>' + h(c.nome) + '</span><button class="interr' + (v ? ' on' : '') + '" data-si="' + c.k + '" aria-label="' + h(c.nome) + '"></button></div>';
+    if (c.tipo === 'si') return '<div class="si"><span>' + h(c.nome) + '</span><button class="interr' + (v ? ' on' : '') + '" role="switch" aria-checked="' + !!v + '" data-si="' + c.k + '" aria-label="' + h(c.nome) + '"></button></div>';
     if (c.tipo === 'scelta') return '<label>' + h(c.nome) + '</label><div class="chips piccole">' + c.scelte.map(function (s) {
       return '<button class="chip' + ((v || c.scelte[0][0]) === s[0] ? ' on' : '') + '" data-scelta="' + c.k + '" data-v="' + s[0] + '">' + h(s[1]) + '</button>';
     }).join('') + '</div>';
@@ -473,7 +483,9 @@ function vistaCrea() {
     '<div class="anteprima" id="anteprima"><canvas id="tela"></canvas><span class="ok neutro" id="verifica">—</span></div>' +
     '<div class="azioni"><button class="btn acc" style="flex:1" data-a="salva-codice">' + I('salva') + T('Salva') + '</button>' +
     '<button class="btn" data-a="formato">' + (S.crea.formato === 'svg' ? 'SVG' : 'PNG') + '</button>' +
-    '<button class="btn solo" data-a="condividi-codice" aria-label="' + T('Condividi') + '">' + I('condividi') + '</button></div>' +
+    '<div class="gruppo tre">' + gocce(4) + ['png', 'svg', 'testo'].map(function (x, i) {
+      return '<button class="ap" style="--k:' + (3 - i) + '" data-a="condividi-codice" data-come="' + x + '" aria-label="' + T('Condividi') + ' ' + (x === 'testo' ? T('Testo') : x.toUpperCase()) + '">' + (x === 'testo' ? I('testo') : x.toUpperCase()) + '</button>';
+    }).join('') + '<button class="base" data-a="condividi-apri" aria-expanded="false" aria-label="' + T('Condividi') + '">' + I('condividi') + '</button></div></div>' +
     '<div class="etichetta">' + T('Contenuto') + '</div><div class="modulo" style="margin-top:0">' + campi + '</div>' +
     simboli +
     '<div class="etichetta">' + T('Colore') + '</div><div class="colori">' + COLORI.map(function (c) { return '<button class="colore' + (st.colore === c ? ' on' : '') + '" style="background:' + c + '" data-colore="' + c + '" aria-label="' + c + '"></button>'; }).join('') + '</div>' +
@@ -549,11 +561,11 @@ function verifica(atteso, bassoContrasto) {
   });
 }
 
-function fileCodice(alta) {
+function fileCodice(alta, formato) {
   var u = ultimoCodice;
   if (!u) return null;
   var base = 'imago-' + u.modello + '-' + new Date().toISOString().slice(0, 10);
-  if (S.crea.formato === 'svg') {
+  if ((formato || S.crea.formato) === 'svg') {
     var s = svg(u.simbolo, u.testo, u.stile);
     return { nome: base + '.svg', mime: 'image/svg+xml', dati: btoa(unescape(encodeURIComponent(s))) };
   }
@@ -652,7 +664,7 @@ document.addEventListener('visibilitychange', function () {
 Nativo.suTag(function (t) {
   if (S.nfc.attesa) return;   // l'esito arriva dalla promessa della scrittura
   S.nfc.tag = t;
-  if (S.scheda === 'nfc' && !$('#pagina').classList.contains('on')) render();
+  if (S.scheda === 'nfc' && !$('#pagina').classList.contains('on')) { render(); var o = $('.tag .onde'); if (o) o.classList.add('arriva'); }
 });
 
 function attesaNfc(titolo, promessa, fatto) {
@@ -661,15 +673,20 @@ function attesaNfc(titolo, promessa, fatto) {
   promessa.then(function (t) {
     S.nfc.attesa = null;
     S.nfc.tag = t;
-    var editor = pile.indexOf('pagina') >= 0;
-    var n = pile.length;
-    pile.length = 0;
-    if (n) history.go(-n);
-    $('#foglio').classList.remove('on'); $('#velo').classList.remove('on');
-    if (editor) { $('#pagina').classList.remove('on'); }
-    avviso(fatto);
-    render();
-    if (S.nfc.dopoClassic && t && t.settori) { S.nfc.dopoClassic = false; setTimeout(function () { apriSettori(t); }, 350); }
+    var f = $('#foglio'), an = $('[data-a="nfc-annulla"]', f);
+    ondeFatte(f); if (an) an.style.visibility = 'hidden';
+    setTimeout(chiudi, fermo() ? 300 : 750);
+    function chiudi() {
+      var editor = pile.indexOf('pagina') >= 0;
+      var n = pile.length;
+      pile.length = 0;
+      if (n) history.go(-n);
+      $('#foglio').classList.remove('on'); $('#velo').classList.remove('on');
+      if (editor) { $('#pagina').classList.remove('on'); }
+      avviso(fatto);
+      render();
+      if (S.nfc.dopoClassic && t && t.settori) { S.nfc.dopoClassic = false; setTimeout(function () { apriSettori(t); }, 350); }
+    }
   }, function (e) {
     var annullato = e && e.code === 'annullato';
     S.nfc.attesa = null;
@@ -798,7 +815,7 @@ document.addEventListener('click', function (ev) {
   var b = t.closest('[data-a]');
   var p = $('#pagina');
   if (t.closest('[data-voce]')) { apriVoce(t.closest('[data-voce]').dataset.voce); return; }
-  if (t.closest('[data-azione]')) { eseguiAzione(p._r.azioni[+t.closest('[data-azione]').dataset.azione]); return; }
+  if (t.closest('[data-azione]')) { eseguiAzione(p._r.azioni[+t.closest('[data-azione]').dataset.azione], t.closest('[data-azione]')); return; }
   if (t.closest('[data-web]')) { Nativo.apri('https://www.google.com/search?q=' + encodeURIComponent(t.closest('[data-web]').dataset.web)); return; }
   if (t.closest('[data-modello]')) { S.crea.modello = t.closest('[data-modello]').dataset.modello; salva('imago.crea', S.crea); render(); return; }
   if (t.closest('[data-simbolo]')) { S.crea.simbolo[S.crea.modello] = t.closest('[data-simbolo]').dataset.simbolo; salva('imago.crea', S.crea); render(); return; }
@@ -809,7 +826,9 @@ document.addEventListener('click', function (ev) {
     var k = t.closest('[data-si]').dataset.si, m = S.crea.modello;
     S.crea.dati[m] = S.crea.dati[m] || {};
     S.crea.dati[m][k] = !S.crea.dati[m][k];
-    salva('imago.crea', S.crea); render(); return;
+    salva('imago.crea', S.crea);
+    var it = t.closest('[data-si]'); it.classList.toggle('on', S.crea.dati[m][k]); it.setAttribute('aria-checked', S.crea.dati[m][k]); // senza ridisegnare: così scorre
+    disegnaAnteprima(); return;
   }
   if (t.closest('[data-scelta]')) {
     var sc = t.closest('[data-scelta]'), mm = S.crea.modello;
@@ -836,26 +855,28 @@ document.addEventListener('click', function (ev) {
   switch (b.dataset.a) {
     case 'stato-volo': if (p._r && p._r.volo) statoVolo(p, p._voce, p._r.volo); break;
     case 'indietro': indietro(); break;
-    case 'scansiona': scansiona(false); break;
+    case 'nuovo': apriGocce($('#nuovo'), true); break;
+    case 'nuovo-crea': cambiaScheda('crea'); break;
+    case 'scansiona': apriGocce($('#nuovo'), false); scansiona(false); break;
     case 'serie': scansiona(true); break;
     case 'immagine': daImmagine(); break;
     case 'tutti': S.filtro = 'letti'; cambiaScheda('storia'); break;
     case 'impostazioni': impostazioni(); break;
     case 'preferito': {
       var e = p._voce; e.preferito = !e.preferito; salvaStoria();
-      b.classList.toggle('on', e.preferito); b.innerHTML = I(e.preferito ? 'stella-piena' : 'stella');
+      b.classList.toggle('on', e.preferito); b.innerHTML = I(e.preferito ? 'stella-piena' : 'stella'); b.setAttribute('aria-pressed', !!e.preferito); if (e.preferito) scattoStella(b);
       break;
     }
     case 'menu-voce': menuVoce(p._voce); break;
-    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { avviso(T('Copiato negli appunti')); }); break;
+    case 'copia-voce': Nativo.copia(p._voce.testo).then(function () { copiato(b); }); break;
     case 'condividi-voce': Nativo.condividiTesto(p._voce.testo).catch(function () { }); break;
     case 'modifica-voce': creaDaVoce(p._voce); break;
-    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { avviso(T('Copiati negli appunti')); }); break;
+    case 'copia-serie': Nativo.copia(p._voci.map(function (v) { return v.testo; }).join('\n')).then(function () { copiato(b, T('Copiati negli appunti')); }); break;
     case 'csv-serie': esportaCsv(p._voci, 'imago-serie.csv'); break;
     case 'formato': S.crea.formato = S.crea.formato === 'svg' ? 'png' : 'svg'; salva('imago.crea', S.crea); b.textContent = S.crea.formato.toUpperCase(); break;
     case 'salva-codice': {
       var fc = fileCodice(true);
-      if (!fc) { avviso(T('Contenuto mancante')); break; }
+      if (!fc) { scuoti(b); avviso(T('Contenuto mancante')); break; }
       Nativo.salvaFile(fc.nome, fc.dati, fc.mime).then(function (r) {
         aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
         avviso(T('Salvato in') + ' ' + (r && r.percorso ? r.percorso.replace(/\/[^/]*$/, '') : 'Download'));
@@ -865,11 +886,18 @@ document.addEventListener('click', function (ev) {
       });
       break;
     }
+    case 'condividi-apri': {
+      if (!ultimoCodice) { scuoti(b); avviso(T('Contenuto mancante')); break; }
+      var gt = b.closest('.gruppo'); apriGocce(gt, !gt.classList.contains('si')); break;
+    }
     case 'condividi-codice': {
-      var f2 = fileCodice(true);
-      if (!f2) { avviso(T('Contenuto mancante')); break; }
-      aggiungiCreato(ultimoCodice.testo, ultimoCodice.simbolo, ultimoCodice.modello, ultimoCodice.dati);
-      Nativo.condividiFile(f2.nome, f2.dati, f2.mime).catch(function (e) { avviso(T(e.message)); });
+      if (!ultimoCodice) { avviso(T('Contenuto mancante')); break; }
+      var u2 = ultimoCodice, come = b.dataset.come;
+      var f2 = come === 'testo' ? null : fileCodice(true, come);
+      apriGocce(b.closest('.gruppo'), false);
+      aggiungiCreato(u2.testo, u2.simbolo, u2.modello, u2.dati);
+      if (f2) Nativo.condividiFile(f2.nome, f2.dati, f2.mime).catch(function (e) { avviso(T(e.message)); });
+      else Nativo.condividiTesto(u2.testo).catch(function () { });
       break;
     }
     case 'nfc-attiva': Nativo.nfcImpostazioni(); break;
@@ -881,18 +909,18 @@ document.addEventListener('click', function (ev) {
       break;
     case 'classic-copia': {
       var tc = p._classic;
-      Nativo.copia((tc.settori || []).map(function (x) { return '+Settore: ' + x.settore + '\n' + (x.bloccato ? '--' : x.blocchi.join('\n').replace(/ /g, '')); }).join('\n')).then(function () { avviso(T('Copiato negli appunti')); });
+      Nativo.copia((tc.settori || []).map(function (x) { return '+Settore: ' + x.settore + '\n' + (x.bloccato ? '--' : x.blocchi.join('\n').replace(/ /g, '')); }).join('\n')).then(function () { copiato(b); });
       break;
     }
     case 'classic-chiave': {
       var k = ($('#nuova-chiave').value || '').replace(/\s/g, '').toUpperCase();
-      if (!/^[0-9A-F]{12}$/.test(k)) { avviso(T('Chiave non valida: servono 12 caratteri esadecimali')); break; }
+      if (!/^[0-9A-F]{12}$/.test(k)) { scuoti($('#nuova-chiave')); avviso(T('Chiave non valida: servono 12 caratteri esadecimali')); break; }
       if (S.imp.chiaviMifare.indexOf(k) < 0) { S.imp.chiaviMifare.push(k); salva('imago.imp', S.imp); }
       indietro();
       setTimeout(function () { attesaNfc(T('Avvicina il badge e tienilo fermo'), Nativo.nfcLeggiClassic(S.imp.chiaviMifare), T('Settori letti')); S.nfc.dopoClassic = true; }, 300);
       break;
     }
-    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { avviso(T('UID copiato negli appunti')); }); break;
+    case 'nfc-uid': Nativo.copia(S.nfc.tag.uid).then(function () { copiato(b, T('UID copiato negli appunti')); }); break;
     case 'nfc-scrivi': bozzaNfc = []; editorNfc(); break;
     case 'nfc-ha': {
       var tid = uuid();
@@ -923,14 +951,14 @@ document.addEventListener('click', function (ev) {
     case 'rec-scrivi': {
       var recs = recordDaBozza();
       var vuoto = recs.some(function (r) { return (r.tipo === 'wifi' ? !r.ssid : r.tipo !== 'grezzo' && r.tipo !== 'contatto' && !r.valore); });
-      if (vuoto) { avviso(T('Contenuto mancante')); break; }
+      if (vuoto) { scuoti(b); avviso(T('Contenuto mancante')); break; }
       if (S.scheda !== 'nfc') cambiaScheda('nfc');
       avviaNfc();
       attesaNfc(T('Avvicina il tag'), Nativo.nfcScrivi(recs), T('Tag scritto'));
       break;
     }
     case 'menu-storia':
-      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + T('Esporta CSV') + '</button><button data-m="json">' + I('tabella') + T('Esporta JSON') + '</button><button data-m="svuota" class="pericolo">' + I('cestino') + T('Cancella cronologia') + '</button></div>', function (f) {
+      apriFoglio('<div class="menu-v"><button data-m="csv">' + I('tabella') + T('Esporta CSV') + '</button><button data-m="json">' + I('tabella') + T('Esporta JSON') + '</button><button data-m="svuota" class="pericolo">' + CESTINO + T('Cancella cronologia') + '</button></div>', function (f) {
         f.onclick = function (ev2) {
           var mb = ev2.target.closest('[data-m]');
           if (!mb) return;
@@ -938,7 +966,7 @@ document.addEventListener('click', function (ev) {
           if (mb.dataset.m === 'csv') esportaCsv(S.storia, 'imago-cronologia.csv');
           if (mb.dataset.m === 'json') esportaJson(S.storia, 'imago-cronologia.json');
           if (mb.dataset.m === 'svuota') setTimeout(function () {
-            conferma(T('Vuoi cancellare tutta la cronologia?'), T('I preferiti restano.'), T('Cancella'), true).then(function (ok) {
+            conferma(T('Vuoi cancellare tutta la cronologia?'), T('I preferiti restano.'), T('Cancella'), true, CESTINO).then(function (ok) {
               if (!ok) return;
               S.storia = S.storia.filter(function (x) { return x.preferito; });
               salvaStoria(); render(); avviso(T('Cronologia cancellata'));
@@ -963,11 +991,11 @@ function impostazioni() {
     '<div class="etichetta">' + T('Lingua') + '</div><div class="chips piccole">' + LINGUE.map(function (l) {
       return '<button class="chip' + (l[0] === LINGUA ? ' on' : '') + '" data-lingua="' + l[0] + '">' + l[1] + '</button>';
     }).join('') + '</div>' +
-    '<div class="si"><span>' + T('Apri la fotocamera all\'avvio') + '</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" data-imp="scannerAvvio" aria-label="' + T('Apri la fotocamera all\'avvio') + '"></button></div>' +
-    '<div class="si"><span>' + T('Suono alla lettura') + '</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" data-imp="suono" aria-label="' + T('Suono alla lettura') + '"></button></div>' +
-    '<div class="si"><span>' + T('Vibrazione alla lettura') + '</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" data-imp="vibra" aria-label="' + T('Vibrazione alla lettura') + '"></button></div>' +
+    '<div class="si"><span>' + T('Apri la fotocamera all\'avvio') + '</span><button class="interr' + (S.imp.scannerAvvio ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.scannerAvvio !== false && !!S.imp.scannerAvvio) + '" data-imp="scannerAvvio" aria-label="' + T('Apri la fotocamera all\'avvio') + '"></button></div>' +
+    '<div class="si"><span>' + T('Suono alla lettura') + '</span><button class="interr' + (S.imp.suono ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.suono !== false && !!S.imp.suono) + '" data-imp="suono" aria-label="' + T('Suono alla lettura') + '"></button></div>' +
+    '<div class="si"><span>' + T('Vibrazione alla lettura') + '</span><button class="interr' + (S.imp.vibra !== false ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.vibra !== false) + '" data-imp="vibra" aria-label="' + T('Vibrazione alla lettura') + '"></button></div>' +
     (S.imp.ignora.length ? '<div class="si"><span>' + T('Codici ignorati') + '</span><button class="btn" data-imp-azione="sblocca">' + S.imp.ignora.length + ' · ' + T('Azzera') + '</button></div>' : '') +
-    '<div class="si"><span>' + T('Cerca i prodotti online') + '</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" data-imp="prodottiAuto" aria-label="' + T('Cerca i prodotti online') + '"></button></div>' +
+    '<div class="si"><span>' + T('Cerca i prodotti online') + '</span><button class="interr' + (S.imp.prodottiAuto ? ' on' : '') + '" role="switch" aria-checked="' + (S.imp.prodottiAuto !== false && !!S.imp.prodottiAuto) + '" data-imp="prodottiAuto" aria-label="' + T('Cerca i prodotti online') + '"></button></div>' +
     '<div class="etichetta">' + T('I miei allergeni') + '</div><div class="chips piccole">' + ALLERGENI_UE.map(function (a) {
       return '<button class="chip' + (S.imp.allergeni.indexOf(a) >= 0 ? ' on' : '') + '" data-allergene="' + a + '">' + h(nomeAllergene(a)) + '</button>';
     }).join('') + '</div>' +
@@ -981,7 +1009,7 @@ function impostazioni() {
     '<p style="color:var(--ink3);font-size:12px;font-weight:600;margin-top:10px">' + T('QR Code è un marchio registrato di DENSO WAVE INCORPORATED.') + '</p>', function (f) {
       f.onclick = function (ev) {
         var i = ev.target.closest('[data-imp]');
-        if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); }
+        if (i) { S.imp[i.dataset.imp] = !S.imp[i.dataset.imp]; salva('imago.imp', S.imp); i.classList.toggle('on', S.imp[i.dataset.imp]); i.setAttribute('aria-checked', S.imp[i.dataset.imp]); }
         var bl = ev.target.closest('[data-lingua]');
         if (bl && bl.dataset.lingua !== LINGUA) { cambiaLingua(bl.dataset.lingua); return; }
         var bp = ev.target.closest('[data-paese]');
@@ -999,7 +1027,7 @@ function impostazioni() {
           ba.disabled = true; ba.textContent = '…';
           Farmaci.aggiorna(true).then(function (esito) {
             avviso(esito === 'aggiornato' ? T('Elenco dei farmaci aggiornato') : T('L\'elenco dei farmaci è già aggiornato'));
-          }, function () { avviso(T('Nessuna connessione a Internet')); }).then(function () {
+          }, function () { scuoti(ba); avviso(T('Nessuna connessione a Internet')); }).then(function () {
             ba.disabled = false; ba.textContent = T('Aggiorna');
             var st = document.getElementById('farmaci-stato'); if (st) st.textContent = statoFarmaci();
           });

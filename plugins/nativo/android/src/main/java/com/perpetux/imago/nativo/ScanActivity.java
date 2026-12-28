@@ -95,6 +95,7 @@ public class ScanActivity extends ComponentActivity {
         return t == null || t.isEmpty() ? predefinito : t;
     }
     private boolean pizzicato;
+    private Cornice cornice;
 
     @Override
     protected void onCreate(Bundle stato) {
@@ -151,7 +152,7 @@ public class ScanActivity extends ComponentActivity {
         anteprima.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
         radice.addView(anteprima, new FrameLayout.LayoutParams(-1, -1));
 
-        Cornice cornice = new Cornice(this);
+        cornice = new Cornice(this);
         radice.addView(cornice, new FrameLayout.LayoutParams(-1, -1));
 
         // in alto: chiudi e torcia
@@ -258,6 +259,38 @@ public class ScanActivity extends ComponentActivity {
     static class Cornice extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final Path segno = new Path(), tratto = new Path();
+        private final android.graphics.PathMeasure misura = new android.graphics.PathMeasure();
+        private long inizio;
+
+        /** In serie: ✓ che si disegna al centro e svanisce, insieme alla vibrazione. */
+        void letto() {
+            inizio = android.os.SystemClock.uptimeMillis();
+            invalidate();
+        }
+
+        private void spunta(Canvas c, float x, float y, float d) {
+            long t = android.os.SystemClock.uptimeMillis() - inizio;
+            if (inizio == 0 || t > 700) return;
+            boolean fermo = Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled();
+            float k = fermo ? 1 : Math.min(1, t / 200f), via = t < 480 ? 1 : 1 - (t - 480) / 220f;
+            p.setStyle(Paint.Style.FILL);
+            p.setAlpha(Math.round(235 * via));
+            c.drawCircle(x, y, 38 * d * (fermo ? 1 : 0.7f + 0.3f * Math.min(1, t / 140f)), p);
+            p.setStyle(Paint.Style.STROKE);
+            segno.reset();
+            segno.moveTo(x - 16 * d, y + d);
+            segno.lineTo(x - 5 * d, y + 12 * d);
+            segno.lineTo(x + 17 * d, y - 12 * d);
+            misura.setPath(segno, false);
+            tratto.reset();
+            misura.getSegment(0, misura.getLength() * k, tratto, true);
+            p.setColor(Color.WHITE);
+            p.setAlpha(Math.round(255 * via));
+            c.drawPath(tratto, p);
+            p.setColor(CARMINIO);
+            postInvalidateOnAnimation();
+        }
 
         Cornice(Context c) {
             super(c);
@@ -281,6 +314,7 @@ public class ScanActivity extends ComponentActivity {
             angolo(r.left, r.bottom, a, -a, rr);
             angolo(r.right, r.bottom, -a, -a, rr);
             c.drawPath(path, p);
+            spunta(c, l + w / 2, t + h / 2, d);
         }
 
         private void angolo(float x, float y, float dx, float dy, float r) {
@@ -354,7 +388,7 @@ public class ScanActivity extends ComponentActivity {
         }
         if (!nuovi) return;
         vibra();
-        if (continuo) conteggio.setText(testoContinua + " · " + letti.size());
+        if (continuo) { conteggio.setText(testoContinua + " · " + letti.size()); cornice.letto(); }
         else concludi();
     }
 
@@ -381,6 +415,7 @@ public class ScanActivity extends ComponentActivity {
         vibra();
         if (continuo) {
             conteggio.setText(testoContinua + " · " + letti.size());
+            cornice.letto();
         } else {
             concludi();
         }

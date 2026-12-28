@@ -114,5 +114,39 @@ module.exports = async function (browser) {
       return u.length === 1 && u[0] === uid || [u, uid];
     });
   }
+  // piccoli movimenti
+  await prova('copia: spunta nel tasto, poi torna l\'icona', async (p, apri) => {
+    await apri(); await p.evaluate(() => { Nativo.copia = () => Promise.resolve(); apriVoce(aggiungiLetto({ formato: 'QR', testo: 'A' }).id); });
+    await pausa(400); await p.click('[data-a="copia-voce"]'); await pausa(100); await p.click('[data-a="copia-voce"]'); await pausa(200);
+    const si = await p.$$eval('[data-a="copia-voce"] .spu', (l) => l.length), detto = await p.innerText('#annuncio');
+    await pausa(1500);
+    return si === 1 && /Copiato/.test(detto) && await p.$eval('[data-a="copia-voce"] use', (u) => u.getAttribute('href')) === '#i-copia' || [si, detto];
+  });
+  await prova('copia non riuscita: nessuna spunta', async (p, apri) => {
+    await apri(); await p.evaluate(() => { Nativo.copia = () => new Promise(() => { }); apriVoce(aggiungiLetto({ formato: 'QR', testo: 'A' }).id); });
+    await pausa(400); await p.click('[data-a="copia-voce"]'); await pausa(200);
+    return await p.$$eval('[data-a="copia-voce"] .spu', (l) => l.length) === 0;
+  });
+  await prova('Nuovo si divide, un tocco altrove lo richiude', async (p, apri) => {
+    await apri(); await p.evaluate(() => cambiaScheda('storia'));
+    await p.click('[data-a="nuovo"]'); await pausa(400); await p.mouse.click(60, 400); await pausa(400);
+    const chiuso = await p.$eval('#nuovo', (n) => !n.classList.contains('si'));
+    await p.click('[data-a="nuovo"]'); await pausa(400); await p.click('[data-a="nuovo-crea"]');
+    return chiuso && await p.evaluate(() => S.scheda === 'crea' && document.querySelector('#nuovo').hidden);
+  });
+  await prova('Condividi in tre', async (p, apri) => {
+    await apri();
+    await p.evaluate(() => { window.visti = []; Nativo.condividiFile = (n) => { visti.push(n.split('.').pop()); return Promise.resolve(); }; Nativo.condividiTesto = (t) => { visti.push(t); return Promise.resolve(); }; S.crea.modello = 'testo'; S.crea.dati.testo = { testo: 'A' }; cambiaScheda('crea'); });
+    for (const c of ['png', 'svg', 'testo']) { await pausa(200); await p.click('[data-a="condividi-apri"]'); await pausa(400); await p.click('[data-come="' + c + '"]'); }
+    const v = await p.evaluate(() => visti.join(','));
+    return v === 'png,svg,A' || v;
+  });
+  await prova('NFC scritto: spunta, poi il foglio si chiude', async (p, apri) => {
+    await apri(); await p.evaluate(() => cambiaScheda('nfc')); await pausa(200);
+    await p.evaluate(() => attesaNfc('Avvicina il tag', Nativo.nfcScrivi([]), 'Tag scritto'));
+    await pausa(1500); const si = await p.$$eval('#foglio .cerchi.fatto .spu', (l) => l.length); await pausa(1100);
+    const f = await p.evaluate(() => [$('#foglio').classList.contains('on'), pile.length, !!S.nfc.tag]);
+    return si === 1 && !f[0] && f[1] === 0 && f[2] || [si, f];
+  });
   return { ok, errori };
 };

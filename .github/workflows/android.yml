@@ -56,7 +56,7 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/zipalign" -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
           if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
             echo "$KS_B64" | base64 -d > chiave.p12
             "$BT/apksigner" sign --ks chiave.p12 --ks-type PKCS12 --ks-pass env:KS_PASS --out imago.apk aligned.apk

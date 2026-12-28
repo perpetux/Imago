@@ -12,6 +12,7 @@
 <div id="app">
   <main id="vista"></main>
   <button class="fab" id="fab" data-a="scansiona"><svg class="ic"><use href="#i-scan"/></svg><span>Scansiona</span></button>
+  <div class="gruppo nuovo" id="nuovo" hidden></div>
   <nav class="nav" id="nav">
     <button data-scheda="scan"><span class="pill"><svg class="ic"><use href="#i-scan"/></svg></span>Scansiona</button>
     <button data-scheda="cerca"><span class="pill"><svg class="ic"><use href="#i-cerca"/></svg></span>Cerca</button>
@@ -24,6 +25,8 @@
 <div id="velo"></div>
 <section id="foglio" role="dialog" aria-hidden="true"></section>
 <div id="avviso-breve" role="status"></div>
+<div id="annuncio" class="nascosto" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goccia" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></svg>
 <input type="file" id="file-immagine" accept="image/*" hidden>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -87,6 +90,7 @@
 <script src="js/compagnie.js"></script>
 <script src="js/voli.js"></script>
 <script src="js/farmaci.js"></script>
+<script src="js/movimento.js"></script>
 <script src="js/app.js"></script>
 <script src="js/cerca.js"></script>
 </body>
