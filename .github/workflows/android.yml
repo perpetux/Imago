@@ -39,7 +39,7 @@ jobs:
           cp node_modules/@capacitor/core/dist/capacitor.js www/js/capacitor.js
           npx cap add android
           npx capacitor-assets generate --android \
-            --iconBackgroundColor '#b8203a' --iconBackgroundColorDark '#b8203a' \
+            --iconBackgroundColor '#2a121a' --iconBackgroundColorDark '#2a121a' \
             --splashBackgroundColor '#f4efe6' --splashBackgroundColorDark '#1f1c18'
           VERSION=$(node -p "require('./package.json').version")
           sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"${VERSION}\"/" android/app/build.gradle
