@@ -44,14 +44,16 @@ input, textarea, select { font: inherit; color: inherit; }
 .nav { position: relative; }
 /* Sezione aperta: il bordo della barra fa una collina e il nome prende il posto dell'icona. */
 .nav { overflow-x: clip; }
-.nav::before, .nav::after {
+.nav::before, .nav::after, .nav > .collina-via::before, .nav > .collina-via::after {
   content: ""; position: absolute; left: 0; top: -17px; width: 130px; height: 17px; pointer-events: none; opacity: 0;
-  transform: translateX(calc(var(--col-x, 0px) - 65px)); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .16s;
+  transform-origin: 50% 100%; transform: translateX(calc(var(--col-x, 0px) - 65px)); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .16s;
 }
-.nav::before { background: var(--carta); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.nav::before, .nav > .collina-via::before { background: var(--carta); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5V17H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .nav.ferma::before, .nav.ferma::after { transition: none; }
-.nav::after { background: linear-gradient(90deg, var(--linea) 12%, var(--segno) 38%, var(--segno) 62%, var(--linea) 88%); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.nav::after, .nav > .collina-via::after { background: linear-gradient(90deg, var(--linea) 12%, var(--segno) 38%, var(--segno) 62%, var(--linea) 88%); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 17'%3E%3Cpath d='M0 16.5C34 16.5 36 2 65 2S96 16.5 130 16.5' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .nav.con-collina::before, .nav.con-collina::after { opacity: 1; }
+.nav > .collina-via { position: absolute; inset: 0 auto auto 0; }
+.nav > .collina-via::before, .nav > .collina-via::after { opacity: 1; transition: none; }
 .nav { flex: none; display: flex; border-top: 1px solid var(--linea); background: var(--carta); padding-bottom: var(--bot); }
 .nav button { flex: 1; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--ink2); }
 .nav button { position: relative; }
@@ -63,7 +65,7 @@ input, textarea, select { font: inherit; color: inherit; }
   transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% + 26px)) scale(.7); transition: transform .32s cubic-bezier(.3,1.4,.5,1), opacity .16s;
 }
 .nav button.on .pill { opacity: 0; transform: translateY(-26px); }
-.nav button.on b { opacity: 1; transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 6px)); }
+.nav button.on b { transition-delay: .05s; opacity: 1; transform: translate(calc(-50% + var(--col-dx, 0px)), calc(-50% - 6px)); }
 @media (prefers-reduced-motion: reduce) { .nav::before, .nav::after, .nav button .pill, .nav button b { transition: none; } }
 
 /* elementi */

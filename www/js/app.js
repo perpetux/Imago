@@ -150,8 +150,24 @@ function cambiaScheda(s) {
   render();
 }
 
+// Cambiando sezione la collina non scorre: si abbassa dov'era mentre un'altra si alza sotto quella toccata.
+function passaCollina(nav, a) {
+  var da = parseFloat(nav.style.getPropertyValue('--col-x'));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || isNaN(da) || Math.abs(a - da) < 20) return;
+  var alta = new DOMMatrix(getComputedStyle(nav, '::before').transform).d, via = document.createElement('i');
+  via.className = 'collina-via'; via.style.setProperty('--col-x', da + 'px'); nav.appendChild(via);
+  function muovi(el, x, h0, h1, tempo) {
+    return ['::before', '::after'].map(function (p) {
+      var t = 'translateX(' + (x - 65) + 'px) scaleY(';
+      return el.animate([{ transform: t + h0 + ')' }, { transform: t + h1 + ')' }], Object.assign({ pseudoElement: p }, tempo));
+    });
+  }
+  muovi(via, da, alta, 0, { duration: 130, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' })[1].onfinish = function () { via.remove(); };
+  (nav._collina || []).forEach(function (x) { x.cancel(); });
+  nav._collina = muovi(nav, a, 0, 1, { duration: 300, delay: 70, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' });
+}
 // Il nome della sezione aperta sta al centro della collina; se toccherebbe il bordo dello schermo si spostano tutti e due.
-function collina(nav, su, nome) {
+function collina(nav, su, nome, cambia) {
   var prima = nav.classList.contains('con-collina');
   nav.classList.toggle('con-collina', !!su);
   if (!su || !su.offsetWidth) return;
@@ -162,16 +178,17 @@ function collina(nav, su, nome) {
   su.style.setProperty('--col-dx', x - centro + 'px');
   su.style.setProperty('--col-m', mezzo - 10 + 'px');
   if (!prima) nav.classList.add('ferma');
+  if (prima && cambia) passaCollina(nav, x);
   nav.style.setProperty('--col-x', x + 'px');
   if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
 }
-function posaCollina() { var su = $('#nav button.on'); if (su) collina($('#nav'), su, su.querySelector('b')); }
+function posaCollina(cambia) { var su = $('#nav button.on'); if (su) collina($('#nav'), su, su.querySelector('b'), cambia === true); }
 window.addEventListener('resize', posaCollina);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(posaCollina);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { posaCollina(); });
 
 function render() {
   $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.scheda === S.scheda); });
-  posaCollina();
+  posaCollina(true);
   // tasto Scansiona in basso, a portata di pollice (non dove coprirebbe i comandi: Crea e NFC)
   $('#fab').hidden = S.scheda !== 'scan' && S.scheda !== 'cerca';
   mostraNuovo(S.scheda === 'storia');
