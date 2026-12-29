@@ -489,6 +489,6 @@ document.addEventListener('DOMContentLoaded', function () {
   if (fab) { fab.textContent = T('Scansiona'); fab.parentNode.setAttribute('aria-label', T('Scansiona')); }
   Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
     var n = b.lastChild;
-    if (n && n.nodeType === 3 && n.textContent.trim()) n.textContent = T(n.textContent.trim());
+    if (n && n.textContent.trim()) n.textContent = T(n.textContent.trim());
   });
 });

@@ -150,8 +150,28 @@ function cambiaScheda(s) {
   render();
 }
 
+// Il nome della sezione aperta sta al centro della collina; se toccherebbe il bordo dello schermo si spostano tutti e due.
+function collina(nav, su, nome) {
+  var prima = nav.classList.contains('con-collina');
+  nav.classList.toggle('con-collina', !!su);
+  if (!su || !su.offsetWidth) return;
+  nome.style.fontSize = '';
+  if (nome.offsetWidth > 116) nome.style.fontSize = Math.floor(parseFloat(getComputedStyle(nome).fontSize) * 116 / nome.offsetWidth * 10) / 10 + 'px';
+  var centro = su.offsetLeft + su.offsetWidth / 2, mezzo = nome.offsetWidth / 2 + 10;
+  var x = Math.max(mezzo, Math.min(nav.clientWidth - mezzo, centro));
+  su.style.setProperty('--col-dx', x - centro + 'px');
+  su.style.setProperty('--col-m', mezzo - 10 + 'px');
+  if (!prima) nav.classList.add('ferma');
+  nav.style.setProperty('--col-x', x + 'px');
+  if (!prima) { void nav.offsetWidth; nav.classList.remove('ferma'); }
+}
+function posaCollina() { var su = $('#nav button.on'); if (su) collina($('#nav'), su, su.querySelector('b')); }
+window.addEventListener('resize', posaCollina);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(posaCollina);
+
 function render() {
-  $$('#nav button').forEach(function (b, i) { var on = b.dataset.scheda === S.scheda; b.classList.toggle('on', on); if (on) $('#nav').style.setProperty('--n', i); });
+  $$('#nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.scheda === S.scheda); });
+  posaCollina();
   // tasto Scansiona in basso, a portata di pollice (non dove coprirebbe i comandi: Crea e NFC)
   $('#fab').hidden = S.scheda !== 'scan' && S.scheda !== 'cerca';
   mostraNuovo(S.scheda === 'storia');
