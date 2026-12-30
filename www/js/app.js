@@ -3,6 +3,7 @@
 
 var VERSIONE = '0.1.0';
 var BUILD = '';
+var DI_PROVA = false; // true nelle build di main (GitHub Actions): si aggiornano dalla pre-release "ultima"
 
 // ---------- utilità ----------
 function $(s, r) { return (r || document).querySelector(s); }

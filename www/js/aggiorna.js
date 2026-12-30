@@ -1,10 +1,10 @@
 // Imago — aggiornamento della versione GitHub. A ogni apertura (e al ritorno dopo mezz'ora) legge l'ultima Release
-// ufficiale (tag v*, mai le pre-release): se è più nuova compare una barra con "Aggiorna ora", che scarica l'APK e apre
+// ufficiale (tag v*, mai le pre-release); le build di prova (DI_PROVA) leggono invece la pre-release "ultima". Se è più nuova compare una barra con "Aggiorna ora", che scarica l'APK e apre
 // l'installatore di Android (Aggiornamento.java). Senza rete non dice nulla. Per il Play Store va tolto.
 'use strict';
 
 var Aggiorna = (function () {
-  var API = 'https://api.github.com/repos/perpetux/Imago/releases/latest';
+  var API = 'https://api.github.com/repos/perpetux/Imago/releases/';
   var nuova = null, pct = -1, nascostaDa = 0;
 
   function attivo() { return Nativo.nativo || !!window.AggProva; }
@@ -18,12 +18,12 @@ var Aggiorna = (function () {
   function valida(n) { return BUILD ? n.b > +BUILD && !maggiore(VERSIONE, n.v) : maggiore(n.v, VERSIONE); }
 
   function controlla() {
-    return fetch(API, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
+    return fetch(API + (DI_PROVA ? 'tags/ultima' : 'latest'), { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (r) {
       nuova = null;
-      if (r && !r.draft && !r.prerelease) (r.assets || []).forEach(function (a) {
+      if (r && !r.draft && (DI_PROVA || !r.prerelease)) (r.assets || []).forEach(function (a) {
         var m = /^imago-([\d.]+)-(\d+)\.apk$/.exec(a.name);
         if (!m) return;
         var n = { v: m[1], b: +m[2], url: a.browser_download_url, mb: Math.round(a.size / 1048576) };
@@ -45,7 +45,7 @@ var Aggiorna = (function () {
   function chiudi() { $('#agg-barra').classList.remove('on'); }
   function mostra() {
     var b = $('#agg-barra');
-    $('span', b).textContent = T('Nuova versione') + ' ' + nuova.v;
+    $('span', b).textContent = T('Nuova versione') + ' ' + nuova.v + (DI_PROVA ? ' (' + nuova.b + ')' : '');
     testo();
     $('[data-agg="chiudi"]', b).setAttribute('aria-label', T('Chiudi'));
     b.classList.add('on');

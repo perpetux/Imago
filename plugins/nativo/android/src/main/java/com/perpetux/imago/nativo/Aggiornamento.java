@@ -25,8 +25,8 @@ public class Aggiornamento {
 
     public interface Avanzamento { void pct(int p); }
 
-    // solo gli APK delle Release ufficiali di Imago (tag v*), con qualunque nome dell'account
-    static final String URL_OK = "^https://github\\.com/[A-Za-z0-9-]+/Imago/releases/download/v[0-9.]+/imago-[0-9.]+-[0-9]+\\.apk$";
+    // solo gli APK delle Release ufficiali di Imago (tag v*) o della pre-release "ultima", con qualunque nome dell'account
+    static final String URL_OK = "^https://github\\.com/[A-Za-z0-9-]+/Imago/releases/download/(v[0-9.]+|ultima)/imago-[0-9.]+-[0-9]+\\.apk$";
 
     /** Android 8+: la persona deve consentire a Imago di installare app. */
     static boolean puoInstallare(Context c) {
