@@ -11,7 +11,7 @@ QR code, barcode and NFC for Android: read, create, write. Free and open source 
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" alt="History" width="180">
 </p>
 
-**[Download the latest APK](https://github.com/perpetux/Imago/releases/latest)** (Android 7.0 or later) · [Support on Ko-fi](https://ko-fi.com/perpetux)
+**[Download the latest APK](https://github.com/perpetux/Imago/releases/latest)** (Android 7.0 or later) · [Website](https://perpetux.it/imago) · [Support on Ko-fi](https://ko-fi.com/perpetux)
 
 ## What it does
 
@@ -49,6 +49,10 @@ phone; history and settings are stored on the phone and, if Android backup is on
 
 Permissions: camera (scanning), NFC (tags), vibration, internet (optional look-ups, updates), installing apps (its own
 updates from GitHub).
+
+## Other apps
+
+[Sintonia](https://github.com/perpetux/Sintonia) (podcasts, radio, audiobooks, music) · [Memento](https://github.com/perpetux/Memento) (notes, passwords, due dates) · [Explorator](https://github.com/perpetux/Explorator) (two-pane file manager)
 
 ## Support the project
 
